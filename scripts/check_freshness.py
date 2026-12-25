@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Deterministic freshness & local-cache gate deciding whether community research is needed.
+
+Python 3.9+ standard library only. Supported platforms: macOS, Linux, Windows.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+from typing import Any, Optional
+
+SKILL_ROOT = Path(__file__).resolve().parent.parent
+INDEX_PATH = SKILL_ROOT / "references" / "knowledge-index.json"
+
+
+def load_knowledge_index() -> dict[str, Any]:
+    return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
+
+
+def evaluate_freshness(
+    probe: dict[str, Any],
+    apply_log_text: Optional[str] = None,
+    cache_data: Optional[dict[str, Any]] = None,
+    symptom: Optional[str] = None,
+    force_refresh: bool = False,
+    today: Optional[dt.date] = None,
+) -> dict[str, Any]:
+    """Return structured freshness decision, reasons, cache status, and sanitized query context."""
+    index = load_knowledge_index()
+    ref_today = today or dt.date.today()
+    max_age_days = int(index.get("max_age_days", 120))
+    cache_ttl_days = int(index.get("cache_ttl_days", 30))
+
+    dev = probe.get("device", {})
+    os_family = str(dev.get("os_family", "generic_aosp"))
+    brand = str(dev.get("brand", ""))
+    model = str(dev.get("model", ""))
+    build_display = str(dev.get("build_display", ""))
+    android_release = str(dev.get("android_release", ""))
+    sdk = dev.get("sdk")
+
+    reasons: list[str] = []
+    oem_entry = index.get("oems", {}).get(os_family)
+
+    if os_family == "generic_aosp" or oem_entry is None:
+        reasons.append("unknown_or_fallback_oem")
+    else:
+        max_sdk = oem_entry.get("verified_max_sdk")
+        if isinstance(sdk, int) and isinstance(max_sdk, int) and sdk > max_sdk:
+            reasons.append(f"newer_android_sdk (sdk={sdk} > verified_max_sdk={max_sdk})")
+        last_ver = oem_entry.get("last_verified")
+        if isinstance(last_ver, str):
+            try:
+                ver_date = dt.date.fromisoformat(last_ver)
+                age_days = (ref_today - ver_date).days
+                if age_days > max_age_days:
+                    reasons.append(f"stale_oem_profile (age={age_days}d > {max_age_days}d)")
+            except ValueError:
+                reasons.append("stale_oem_profile")
+
+    if apply_log_text and "[MISMATCH]" in apply_log_text:
+        reasons.append("apply_log_mismatch")
+
+    known_symptoms = set(index.get("known_symptoms", []))
+    clean_symptom = (symptom or "").strip()
+    if clean_symptom and clean_symptom not in known_symptoms:
+        reasons.append(f"uncovered_symptom ({clean_symptom})")
+
+    cache_key = f"{os_family}|{model}|{build_display}|{sdk}"
+    cache_hit = False
+    cached_entry: Optional[dict[str, Any]] = None
+
+    if not force_refresh and isinstance(cache_data, dict):
+        entries = cache_data.get("entries", cache_data)
+        if isinstance(entries, dict) and cache_key in entries and isinstance(entries[cache_key], dict):
+            cand = entries[cache_key]
+            cached_at_raw = cand.get("cached_at", "")
+            try:
+                cached_at = dt.date.fromisoformat(str(cached_at_raw)[:10])
+                if 0 <= (ref_today - cached_at).days <= cache_ttl_days:
+                    cache_hit = True
+                    cached_entry = cand
+            except ValueError:
+                cache_hit = False
+
+    research_needed = bool(reasons) and not cache_hit
+
+    # Strict PII-safe query allowlist: never include serial, user names, or banking apps
+    sanitized_query_context = {
+        "brand": brand,
+        "model": model,
+        "os_family": os_family,
+        "android_release": android_release,
+        "sdk": sdk,
+        "symptom": clean_symptom or None,
+    }
+
+    return {
+        "schema_version": 1,
+        "checked_at": ref_today.isoformat(),
+        "research_needed": research_needed,
+        "reasons": reasons,
+        "cache_hit": cache_hit,
+        "cache_key": cache_key,
+        "cached_entry": cached_entry,
+        "load_reference": "references/community-research.md" if research_needed else None,
+        "budget": {
+            "max_rounds": 1,
+            "max_queries": 6,
+            "cache_ttl_days": cache_ttl_days,
+        },
+        "sanitized_query_context": sanitized_query_context,
+    }
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Check whether probe.json needs conditional community web research."
+    )
+    parser.add_argument("--probe", required=True, help="Path to probe.json")
+    parser.add_argument("--apply-log", help="Optional path to apply.log to detect [MISMATCH] triggers")
+    parser.add_argument("--cache", help="Optional path to <work-dir>/community-cache.json")
+    parser.add_argument("--symptom", help="Optional user-reported symptom slug")
+    parser.add_argument("--force-refresh", action="store_true", help="Ignore local cache TTL")
+    parser.add_argument("--today", help="Override reference date YYYY-MM-DD (for deterministic testing)")
+    parser.add_argument("--out", help="Write freshness report JSON to path instead of stdout")
+    args = parser.parse_args(argv)
+
+    probe = json.loads(Path(args.probe).read_text(encoding="utf-8"))
+    apply_log_text = Path(args.apply_log).read_text(encoding="utf-8", errors="replace") if args.apply_log and Path(args.apply_log).is_file() else None
+    cache_data = None
+    if args.cache and Path(args.cache).is_file():
+        try:
+            cache_data = json.loads(Path(args.cache).read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            cache_data = None
+
+    ref_today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
+    report = evaluate_freshness(
+        probe,
+        apply_log_text=apply_log_text,
+        cache_data=cache_data,
+        symptom=args.symptom,
+        force_refresh=args.force_refresh,
+        today=ref_today,
+    )
+    payload = json.dumps(report, indent=2, ensure_ascii=False)
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(payload + "\n")
+        print(
+            f"Freshness written to {out_path} | research_needed={report['research_needed']} "
+            f"| cache_hit={report['cache_hit']} | reasons={','.join(report['reasons']) or 'none'}"
+        )
+    else:
+        print(payload)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

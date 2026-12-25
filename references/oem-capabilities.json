@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "oems": {
+    "vivo_originos": {
+      "display_name": "vivo / iQOO (OriginOS CN)",
+      "profile_doc": "references/oem-vivo-originos.md",
+      "status": "verified",
+      "cloned_app_feature_name": "App Clone",
+      "adb_prereq_note": "Enable USB Debugging in Developer Options (no separate security toggle on OriginOS).",
+      "probe_props": [
+        "ro.vivo.os.version",
+        "ro.vivo.os.build.display.id",
+        "ro.vivo.product.version"
+      ],
+      "probe_settings": [
+        {"ns": "system", "key": "hiboard_enabled"},
+        {"ns": "system", "key": "vivo_keyguard_lunar_switch"},
+        {"ns": "system", "key": "voicewakeup_aov_config"},
+        {"ns": "system", "key": "vivo_jovi_power_wakeup_switch"}
+      ],
+      "safe_oem_tweaks": [
+        {"ns": "system", "key": "hiboard_enabled", "value": "0", "description": "Disable left-swipe Jovi Home CN feed"},
+        {"ns": "system", "key": "vivo_keyguard_lunar_switch", "value": "0", "description": "Disable CN lunar date on lock screen"},
+        {"ns": "system", "key": "voicewakeup_aov_config", "value": "0", "description": "Disable Jovi background voice wakeup"},
+        {"ns": "system", "key": "vivo_jovi_power_wakeup_switch", "value": "0", "description": "Disable power-button Jovi trigger"}
+      ]
+    },
+    "oppo_coloros": {
+      "display_name": "OPPO / OnePlus / realme (ColorOS CN)",
+      "profile_doc": "references/oem-oppo-coloros.md",
+      "status": "beta",
+      "cloned_app_feature_name": "App Cloner",
+      "adb_prereq_note": "Enable both USB Debugging and Disable permission monitoring in Developer Options.",
+      "probe_props": [
+        "ro.build.version.oplusrom",
+        "ro.build.version.opporom",
+        "ro.oplus.regionmark",
+        "persist.sys.oplus.region"
+      ],
+      "probe_settings": [],
+      "safe_oem_tweaks": []
+    },
+    "xiaomi_hyperos": {
+      "display_name": "Xiaomi / Redmi / POCO (HyperOS CN)",
+      "profile_doc": "references/oem-xiaomi-hyperos.md",
+      "status": "beta",
+      "cloned_app_feature_name": "Dual Apps",
+      "adb_prereq_note": "Enable both USB debugging and USB debugging (Security settings) with Mi Account + active SIM.",
+      "probe_props": [
+        "ro.miui.ui.version.name",
+        "ro.mi.os.version.name",
+        "persist.security.adbinput",
+        "ro.miui.region"
+      ],
+      "probe_settings": [],
+      "safe_oem_tweaks": []
+    },
+    "honor_magicos": {
+      "display_name": "HONOR (MagicOS CN)",
+      "profile_doc": "references/oem-honor-magicos.md",
+      "status": "beta",
+      "cloned_app_feature_name": "App Twin",
+      "adb_prereq_note": "Enable USB debugging and Allow ADB debugging in charging only mode.",
+      "probe_props": [
+        "ro.build.version.magic",
+        "ro.hw.country"
+      ],
+      "probe_settings": [],
+      "safe_oem_tweaks": []
+    },
+    "generic_aosp": {
+      "display_name": "Generic CN AOSP (Nubia / RedMagic / Lenovo ZUI / Meizu)",
+      "profile_doc": "references/oem-generic-aosp.md",
+      "status": "fallback",
+      "cloned_app_feature_name": "Cloned Apps",
+      "adb_prereq_note": "Enable USB Debugging in Developer Options.",
+      "probe_props": [],
+      "probe_settings": [],
+      "safe_oem_tweaks": []
+    },
+    "huawei_harmonyos_next": {
+      "display_name": "Huawei HarmonyOS NEXT (Non-AOSP)",
+      "profile_doc": "references/oem-generic-aosp.md",
+      "status": "unsupported",
+      "cloned_app_feature_name": "App Twin",
+      "adb_prereq_note": "Non-AOSP OS — unsupported.",
+      "probe_props": [
+        "hw_sc.build.os.apiversion",
+        "ro.build.ohos.version"
+      ],
+      "probe_settings": [],
+      "safe_oem_tweaks": []
+    }
+  }
+}

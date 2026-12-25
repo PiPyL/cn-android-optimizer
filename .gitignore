@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+work/
+backup/
+*.log
+probe*.json
+community-cache.json
+candidate_actions.json
+validated_actions.json
+contribution-proposal.md

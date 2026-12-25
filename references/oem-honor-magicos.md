@@ -1,0 +1,53 @@
+# OEM Profile: HONOR (MagicOS 8 / 9 / 10 CN)
+
+- **Status:** `beta` (AOSP playbooks verified; verify OEM behavior with live read-back)
+- **Detection signals:** `brand` == `honor` or `ro.build.version.magic` present.
+
+## 1. ADB Prerequisites & Quirks
+
+- Enable Developer Options (*Settings → About phone → tap Build number 7 times*), then enable **USB debugging** (*Settings → System & updates → Developer options*).
+- Also enable **Allow ADB debugging in charging only mode** if the connection drops when switching USB mode.
+- MagicOS CN includes a native **Google Play Services** toggle in Settings, making GMS setup cleaner than older Huawei phones.
+
+## 2. Red-Zone Denylist (Do not uninstall or disable — core system dependencies)
+
+| Package | Why touching it is dangerous |
+|---|---|
+| `com.hihonor.iaware`, `com.huawei.powergenie` | Core power & task scheduling engine; disabling risks broken battery stats or system instability |
+| `com.hihonor.systemmanager` | System Manager — controls App Launch, permissions, and security UI |
+| `com.hihonor.wallet` | Core NFC wallet & card framework |
+| `com.hihonor.pushagent` | System push broker |
+| `com.hihonor.android.hwouc` | Official OTA updater |
+| `com.hihonor.android.launcher`, `com.huawei.android.launcher`, `com.hihonor.securityserver` | Stock MagicOS launcher and core security service |
+
+## 3. Android Auto, Voice & Vietnamese Capability Check
+
+- **Android Auto:** Support varies by MagicOS CN model and update version. Always check `probe.py`'s `android_auto_capability` (`gearhead` `SYSTEM` flag) first:
+  - If `SYSTEM` is present → run Playbook B (Assistant role, `GsaVoiceInteractionService`, `com.google.android.tts` `RECORD_AUDIO`).
+  - If `gearhead` is user-only or missing → inform the user honestly that car projection may not initialize on that CN build without a Global ROM or AI Box.
+- **YOYO vs Google/Gemini:** MagicOS CN defaults voice/assistant actions to YOYO. Read back `role.ASSISTANT`, `secure.assistant`, and `secure.voice_recognition_service` after writing to verify MagicOS did not revert them.
+- **Vietnamese Language:** Many MagicOS CN builds include partial or full Vietnamese; if a model only offers English/Chinese, offer the **MoreLocale 2** (`CHANGE_CONFIGURATION`) workaround from `references/aosp-playbooks.md`.
+
+## 4. Mandatory Manual UI Checklist (MagicOS CN)
+
+1. **Enable Google Services:** *Settings → Apps / Users & accounts → Google Play Services* → **ON**, then install Play Store from HONOR App Market.
+2. **Fix Delayed Notifications (The 3-Toggle App Launch Rule):**
+   - Go to *Settings → Apps → App launch* (Quản lý khởi chạy ứng dụng).
+   - For **Google Play Services**, **Google**, **Gemini**, **Zalo, Messenger, Telegram, Gmail, and primary banking apps**:
+     - Turn **OFF** *Manage automatically*.
+     - Turn **ON** all three manual toggles: **Auto-launch**, **Secondary launch**, and **Run in background**.
+   - Go to *Settings → Battery → More battery settings* → enable **Stay connected when device sleeps**.
+   - Lock 3–5 core chat apps in **Recents** (swipe down on the app card to show the lock icon).
+3. **Default Apps, Play Links, Secure Keyboard & Font:**
+   - Set Chrome/Cốc Cốc as default browser and **Google Wallet** as default NFC payment app (*Settings → More connections → NFC → Default payment app*).
+   - Clear *Open by default* & disable auto-update in **HONOR App Market** (`com.hihonor.appmarket`) and combine with `--fix-play-links`.
+   - *Settings → System & updates → Language & input* → turn **OFF** **Secure input** so password managers and Vietnamese keyboards work cleanly.
+   - If bold Vietnamese characters break in Facebook, switch system font to **Roboto** in *Themes → Fonts*.
+4. **Ads, Telemetry, GPS & Battery Tweaks:**
+   - *Settings → Privacy* → disable **User Experience Improvement Program** and **Personalized ads**; turn off recommendations in File Manager / Themes.
+   - Restrict heavy social/shopping apps to *Manage automatically*, disable **HONOR RAM Turbo** if toggleable; if Maps GPS drifts in cities, enable *Google Location Accuracy* and use `--fix-gps`.
+5. **VNeID & Banking Safety Exit:** Unplug USB cable, disable **USB debugging** and **Developer options**, and reboot once.
+
+## 5. Honest Hard Limits (Report Upfront)
+
+- Built-in **YOYO / MagicOS CN AI** (Gallery AI, Notes/Call summary, screen-off wake word), Circle to Search, Google Timeline, global WearOS watches, eSIM, and missing physical 5G/4G bands remain restricted by CN ROM/hardware—while the standalone **Google Gemini app** and **Google Maps voice** work normally.

@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }} / Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run unit, security & stateful fake-ADB tests
+        run: python -B -m unittest discover -s scripts/tests -v
+
+  policy-and-hygiene:
+    name: Policy, JSON & Markdown Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate JSON contracts, Red-Zone invariants, Markdown line cap & LF endings
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          root = Path(".")
+          for jp in sorted((root / "references").glob("*.json")):
+              json.loads(jp.read_text(encoding="utf-8"))
+              print(f"[OK] JSON valid: {jp}")
+
+          for md in sorted([root / "SKILL.md", root / "README.md", root / "CHANGELOG.md", *(root / "references").glob("*.md")]):
+              lines = md.read_text(encoding="utf-8").splitlines()
+              assert len(lines) <= 300, f"{md} exceeds 300 lines ({len(lines)})"
+              print(f"[OK] Markdown lines ({len(lines)} <= 300): {md}")
+
+          for py in sorted((root / "scripts").rglob("*.py")):
+              raw = py.read_bytes()
+              assert b"\r\n" not in raw, f"CRLF detected in {py}"
+              print(f"[OK] LF endings: {py}")
+          PY

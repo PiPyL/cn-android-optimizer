@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "max_age_days": 120,
+  "cache_ttl_days": 30,
+  "oems": {
+    "vivo_originos": {
+      "verified_max_sdk": 36,
+      "verified_os_versions": ["OriginOS 4", "OriginOS 5", "OriginOS 6"],
+      "status": "verified",
+      "last_verified": "2026-12-25"
+    },
+    "oppo_coloros": {
+      "verified_max_sdk": 36,
+      "verified_os_versions": ["ColorOS 14", "ColorOS 15", "ColorOS 16"],
+      "status": "beta",
+      "last_verified": "2026-12-25"
+    },
+    "xiaomi_hyperos": {
+      "verified_max_sdk": 35,
+      "verified_os_versions": ["HyperOS 1", "HyperOS 2"],
+      "status": "beta",
+      "last_verified": "2026-12-25"
+    },
+    "honor_magicos": {
+      "verified_max_sdk": 35,
+      "verified_os_versions": ["MagicOS 8", "MagicOS 9"],
+      "status": "beta",
+      "last_verified": "2026-12-25"
+    },
+    "generic_aosp": {
+      "verified_max_sdk": 35,
+      "verified_os_versions": [],
+      "status": "fallback",
+      "last_verified": "2026-12-25"
+    }
+  },
+  "known_symptoms": [
+    "delayed_notifications",
+    "voice_gemini_maps",
+    "android_auto",
+    "idle_battery",
+    "gps_drift",
+    "play_store_links",
+    "vietnamese_font",
+    "secure_keyboard",
+    "volte_5g",
+    "cn_bloat_ads",
+    "morelocale2",
+    "wearables_companion",
+    "region_lock",
+    "disabled_gms"
+  ]
+}

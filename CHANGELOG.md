@@ -1,0 +1,42 @@
+# Changelog
+
+## 2.0.0 — 2026-12-25
+
+- **Declarative multi-OEM architecture (`references/oem-capabilities.json`):** Removed hardcoded OEM-specific branches from `probe.py` and `generate_plan.py`; every OEM declares its probe properties, verified tweaks, ADB write prerequisites, and cloned-app feature name (*Dual Apps*, *App Cloner*, *App Clone*, *App Twin*) in one data file.
+- **Zero personal bias & universal wearables protection:** Removed niche/personal packages from `safety-redzone.json` and `probe.py`, replaced narrow car-key protection with universal `wearables_and_car_companions` (Garmin, Amazfit/Zepp, Galaxy Wearable, Mi Fitness, Huawei Health, COROS, OHealth, VinFast, Tesla, BYD), and added data-driven `battery_advisories` from live `batterystats` (`>= 25 mAh`).
+- **7 Universal Modules & non-intrusive `--mode balanced`:** Separated Google Voice / Gemini / Android Auto into composable `--fix-voice` (plus `--mode voice` / `--mode all`) so `--mode balanced` optimizes notifications and battery cleanly for all users while emitting a helpful advisory when voice setup is incomplete.
+- **Expanded multi-OEM diagnostics & 5-OEM test suite:** Added `pm list packages -d --user 0` (`gms_status: "disabled_by_oem"`), `adb_write_readiness` (Xiaomi `persist.security.adbinput`, ColorOS permission monitoring), `region_signals`, `security_exit`, and synthetic test fixtures covering all 5 OEM families (OriginOS, ColorOS, HyperOS, MagicOS, Generic AOSP).
+
+## 1.4.0 — 2026-12-25
+
+- **Two-layer conditional community research (OWASP LLM01 safe):** Added `references/knowledge-index.json`, `references/action-schema.json`, `references/community-research.md`, `scripts/check_freshness.py`, and `scripts/validate_actions.py`. Agents research untrusted web sources only when triggered (new SDK, fallback OEM, `[MISMATCH]` in `apply.log`, or uncovered symptom) and emit structured JSON validated against strict allowlists, Red-Zone denylists, rollback-baseline checks, and confirmation thresholds.
+- **Single safe execution pipeline (`generate_plan.py --extra-actions`):** Re-validates community action payloads fail-closed and runs accepted actions (`ui_step`, `settings_put`, `appops_set`, `deviceidle`, `standby_bucket`, `pm_grant`, `pm_uninstall_user0`) through the existing Bash and Python runners with Read-Back verification, `apply.log`, and 1-to-1 rollback.
+- **Local OTA-aware cache & PR contribution export (`scripts/export_contribution.py`):** Caches validated results in `<work-dir>/community-cache.json` (30-day TTL, auto-invalidated on build/SDK change) and exports live `[OK]`-verified actions into sanitized `<work-dir>/contribution-proposal.md` without modifying `<skill-dir>`.
+
+## 1.3.0 — 2026-12-25
+
+- **Curated safe CN debloat (`--debloat-safe`):** Added Tier-1 `safe_debloat_candidates` and `oem_app_stores` per OEM in `safety-redzone.json` (zero Red-Zone overlap), read-only detection in `probe.py`, and automatic protection of native app stores when Google Play Store (`com.android.vending`) is absent.
+- **Play Store link routing (`--fix-play-links`):** Added live `market://` handler probing in `probe.py` and reversible `pm set-app-links-allowed` + `pm verify-app-links` routing in both Bash and Python runners.
+- **GPS accuracy opt-in (`--fix-gps`):** Added `location` probing (`location_mode`, `assisted_gps_enabled`, Maps/GMS location permissions) and `--fix-gps` to keep `wifi_scan_always_enabled=1`, enable `assisted_gps_enabled=1`, grant Maps Fine/Coarse location, and keep Maps out of battery trimming.
+- **GMS bootstrap, MoreLocale 2 & VoLTE/5G diagnostics:** Added `gms_status`, `locale` (`--grant-morelocale2` for `CHANGE_CONFIGURATION`), and `network` telephony checks in `probe.py`; expanded playbooks and all 5 OEM checklists with Roboto Vietnamese font fix, Secure Keyboard disable across every OEM, Chinese APK security scan / Android 13–16 Restricted Settings, VoLTE dialer codes vs hardware 5G bands, telemetry/ad opt-outs, and CN system AI region limits.
+
+## 1.2.0 — 2026-12-25
+
+- **SIGPIPE-safe read-back verification (`generate_plan.py`, `probe.py`):** Replaced early-exiting `awk` and `head | grep -q` pipelines with stdin-draining `awk` filters so large `dumpsys package` and `dumpsys voiceinteraction` outputs do not abort scripts under `set -euo pipefail`.
+- **Per-op AppOps probing (`probe.py`):** Queries `RUN_IN_BACKGROUND`, `RUN_ANY_IN_BACKGROUND`, and `WAKE_LOCK` one op per `appops get` call and parses both `<OP>: <mode>` and `Uid mode: <mode>` formats for accurate 1-to-1 rollback.
+- **Bash & Python runner parity (`generate_plan.py`):** Added standby bucket verification (`5`/`10` for core whitelist, `30` for frequent, `40` for rare), full read-back checks in `run_plan.py`, `apply.log` output, summary counts, and exit code `3` on `[MISMATCH]`.
+- **Safer policies & Red-Zone expansion (`safety-redzone.json`, `generate_plan.py`):**
+  - Prioritized Doze whitelist as `google_fcm_core` → `banking_vn` → `messaging_core` (excluding TTS/Gemini/Android Auto from Doze cap).
+  - Protected `car_key_companion` (`com.vinfast.companion.app`) from battery trimming and bucketing.
+  - Added stock launchers, Play Store, WebView, NFC/SE, keyboards, and package installers to `never_uninstall_or_disable`.
+  - Enforced `probe.json` `schema_version >= 2` validation.
+  - Added opt-in `--grant-assistant-personal-perms`, non-vivo `--oem-tweaks` warning, and Red-Zone gated opt-in reversible `--debloat-pkgs`.
+- **Privacy & release packaging (`sanitize_snapshot.py`, docs):** Added non-Owner user name and Vietnamese banking package redaction in snapshots; aligned OEM tables, AOSP playbook trade-offs, and Cursor/Gemini CLI install guides; added `README.md`, `LICENSE`, and `CHANGELOG.md`.
+
+## 1.1.0 — 2026-12-24
+
+- Fixed Android 16 `dumpsys package` User 0 permission parsing (`Hidden system packages:` boundary), shell-quoting and injection validation, 1-to-1 `rollback.sh` (AppOps + standby buckets + `settings delete`), JSON-aware snapshot redaction, native Windows `run_plan.py`, and `--user 0` scoping on `secure`/`system` settings.
+
+## 1.0.0 — 2026-12-24
+
+- Initial release of `cn-android-optimizer` supporting vivo/iQOO OriginOS, OPPO/OnePlus/realme ColorOS, Xiaomi/Redmi/POCO HyperOS, HONOR MagicOS, and Generic AOSP with stdlib Python scripts and No-PC UI checklists.

@@ -1,0 +1,225 @@
+{
+  "schema_version": 2,
+  "doze_whitelist_soft_cap": 18,
+  "protected_users": [666],
+  "warn_users": [999],
+  "never_uninstall_or_disable": {
+    "aosp_prefixes": [
+      "com.android.providers.",
+      "com.android.server."
+    ],
+    "aosp_exact": [
+      "android",
+      "com.android.systemui",
+      "com.android.settings",
+      "com.android.phone",
+      "com.android.permissioncontroller",
+      "com.android.vending",
+      "com.google.android.webview",
+      "com.android.webview",
+      "com.android.nfc",
+      "com.android.se",
+      "com.android.packageinstaller",
+      "com.google.android.packageinstaller",
+      "com.android.inputmethod.latin",
+      "com.google.android.inputmethod.latin",
+      "com.google.android.gms",
+      "com.google.android.gsf"
+    ],
+    "vivo_originos": [
+      "com.vivo.pem",
+      "com.vivo.abe",
+      "com.iqoo.secure",
+      "com.iqoo.powersaving",
+      "com.vivo.wallet",
+      "com.vivo.pushservice",
+      "com.vivo.daemonService",
+      "com.bbk.updater",
+      "com.vivo.appfilter",
+      "com.bbk.launcher2",
+      "com.vivo.permissionmanager",
+      "com.vivo.nfc"
+    ],
+    "oppo_coloros": [
+      "com.oplus.battery",
+      "com.coloros.safecenter",
+      "com.oplus.safecenter",
+      "com.heytap.mcs",
+      "com.finshell.wallet",
+      "com.oplus.ota",
+      "com.oplus.securitypermission",
+      "com.android.launcher",
+      "com.oppo.launcher",
+      "com.oplus.appdetail",
+      "com.oplus.nfc"
+    ],
+    "xiaomi_hyperos": [
+      "com.xiaomi.xmsf",
+      "com.miui.securitycenter",
+      "com.miui.powerkeeper",
+      "com.miui.guardprovider",
+      "com.xiaomi.finddevice",
+      "com.miui.tsmclient",
+      "com.xiaomi.account",
+      "com.miui.home",
+      "com.mi.android.globallauncher",
+      "com.miui.packageinstaller",
+      "com.lbe.security.miui"
+    ],
+    "honor_magicos": [
+      "com.hihonor.iaware",
+      "com.huawei.powergenie",
+      "com.hihonor.systemmanager",
+      "com.hihonor.wallet",
+      "com.hihonor.pushagent",
+      "com.hihonor.android.hwouc",
+      "com.hihonor.android.launcher",
+      "com.huawei.android.launcher",
+      "com.hihonor.securityserver"
+    ]
+  },
+  "vn_app_categories": {
+    "google_fcm_core": [
+      "com.google.android.gms",
+      "com.google.android.gsf"
+    ],
+    "google_voice_apps": [
+      "com.google.android.googlequicksearchbox",
+      "com.google.android.apps.bard",
+      "com.google.android.projection.gearhead",
+      "com.google.android.tts"
+    ],
+    "messaging_core": [
+      "com.zing.zalo",
+      "com.facebook.orca",
+      "org.telegram.messenger",
+      "com.google.android.gm",
+      "com.larksuite.suite",
+      "com.microsoft.teams",
+      "com.slack",
+      "com.viber.voip",
+      "jp.naver.line.android",
+      "com.whatsapp"
+    ],
+    "banking_vn": [
+      "com.VCB",
+      "com.mbmobile",
+      "vn.com.techcombank.bb.app",
+      "com.vnpay.bidv",
+      "com.vietinbank.ipay",
+      "mobile.acb.com.vn",
+      "com.vib.myvib2",
+      "com.tpb.mb.gprsandroid",
+      "com.vnpay.vpbankonline",
+      "com.shinhan.global.vn.bank",
+      "com.sacombank.ewallet",
+      "com.mservice.momotransfer",
+      "vn.com.vng.zalopay"
+    ],
+    "wearables_and_car_companions": [
+      "com.garmin.android.apps.connectmobile",
+      "com.huami.watch.hmwatchmanager",
+      "com.samsung.android.app.watchmanager",
+      "com.xiaomi.wearable",
+      "com.huawei.health",
+      "com.coros.coros",
+      "com.heytap.health",
+      "com.vinfast.companion.app",
+      "com.teslamotors.tesla",
+      "com.byd.bydautolink"
+    ],
+    "maps_and_car": [
+      "com.google.android.apps.maps",
+      "com.waze",
+      "vn.vietmap.live",
+      "com.grabtaxi.passenger",
+      "com.gsm.customer",
+      "com.be.app"
+    ],
+    "heavy_background_trim": [
+      "com.facebook.katana",
+      "com.instagram.android",
+      "com.instagram.barcelona",
+      "com.ss.android.ugc.trill",
+      "com.zhiliaoapp.musically",
+      "com.shopee.vn",
+      "com.lazada.android",
+      "vn.tiki.app.tikiandroid",
+      "com.chotot.vn",
+      "com.twitter.android",
+      "com.coccoc.trinhduyet",
+      "com.android.chrome"
+    ]
+  },
+  "bucket_policy": {
+    "rare": [
+      "com.instagram.android",
+      "com.instagram.barcelona",
+      "com.ss.android.ugc.trill",
+      "com.zhiliaoapp.musically",
+      "com.shopee.vn",
+      "com.lazada.android",
+      "vn.tiki.app.tikiandroid",
+      "com.chotot.vn",
+      "com.twitter.android"
+    ],
+    "frequent": [
+      "com.facebook.katana",
+      "com.coccoc.trinhduyet",
+      "com.android.chrome",
+      "com.grabtaxi.passenger",
+      "com.gsm.customer",
+      "com.be.app"
+    ]
+  },
+  "oem_app_stores": {
+    "vivo_originos": [
+      "com.bbk.appstore"
+    ],
+    "oppo_coloros": [
+      "com.heytap.market",
+      "com.oppo.market"
+    ],
+    "xiaomi_hyperos": [
+      "com.xiaomi.market",
+      "com.xiaomi.mipicks"
+    ],
+    "honor_magicos": [
+      "com.hihonor.appmarket"
+    ],
+    "generic_aosp": []
+  },
+  "safe_debloat_candidates": {
+    "vivo_originos": [
+      "com.vivo.browser",
+      "com.vivo.gamecube",
+      "com.vivo.space",
+      "com.vivo.demoviewer",
+      "com.bbk.appstore"
+    ],
+    "oppo_coloros": [
+      "com.heytap.browser",
+      "com.nearme.gamecenter",
+      "com.heytap.openid",
+      "com.heytap.market",
+      "com.oppo.market"
+    ],
+    "xiaomi_hyperos": [
+      "com.miui.analytics",
+      "com.miui.msa.global",
+      "com.miui.daemon",
+      "com.miui.yellowpage",
+      "com.miui.hybrid",
+      "com.miui.videoplayer",
+      "com.miui.player",
+      "com.xiaomi.market",
+      "com.xiaomi.mipicks"
+    ],
+    "honor_magicos": [
+      "com.hihonor.games",
+      "com.hihonor.search",
+      "com.hihonor.appmarket"
+    ],
+    "generic_aosp": []
+  }
+}
