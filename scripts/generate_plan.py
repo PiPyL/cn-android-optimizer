@@ -1281,7 +1281,7 @@ PLAN: dict[str, Any] = json.loads({repr(plan_json)})
 
 
 def run_adb(serial: Optional[str], *args: str) -> tuple[int, str, str]:
-    cmd = ["adb"]
+    cmd = [shutil.which("adb") or "adb"]
     if serial:
         cmd.extend(["-s", serial])
     cmd.extend(args)

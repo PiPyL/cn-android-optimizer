@@ -319,7 +319,7 @@ def parse_batterystats_top_uids(
 
 
 def _adb_cmd(serial: Optional[str], *args: str) -> list[str]:
-    cmd = ["adb"]
+    cmd = [shutil.which("adb") or "adb"]
     if serial:
         cmd.extend(["-s", serial])
     cmd.extend(args)
