@@ -1,6 +1,6 @@
 ---
 name: cn-android-optimizer
-description: "Diagnose and safely optimize Chinese domestic Android phones (vivo/iQOO OriginOS, OPPO/OnePlus/realme ColorOS, Xiaomi/Redmi HyperOS, HONOR MagicOS, Nubia/Lenovo) via standard non-root ADB or UI checklists. Use when fixing delayed notifications, Gemini/Google Maps voice & Android Auto, idle battery drain, or CN ROM quirks; not for rooting, bootloader unlocking, ROM flashing, or Huawei HarmonyOS NEXT."
+description: "Diagnose and safely optimize imported Chinese domestic Android phones (vivo/iQOO OriginOS, OPPO/OnePlus/realme ColorOS, Xiaomi/Redmi HyperOS, HONOR MagicOS, Nubia/Lenovo) via non-root ADB or No-PC UI checklists. Use when fixing delayed WhatsApp/banking notifications, Google Play Store setup, broken Gemini/Google Maps voice or Android Auto, overnight battery drain, Chinese ads/bloatware, or missing app language; not for rooting, bootloader unlocking, ROM flashing, or Huawei HarmonyOS NEXT."
 compatibility: "macOS, Linux, Windows; Python 3.9+ (stdlib only); Android Platform-Tools (adb) optional (falls back to UI-only checklists when no PC/cable is attached)."
 metadata:
   author: cn-android-optimizer
@@ -11,7 +11,7 @@ metadata:
 
 Diagnose live state on Chinese domestic Android phones used worldwide and apply reversible, user-space (`--user 0`) fixes without rooting, unlocking the bootloader, flashing ROMs, or breaking banking/digital-ID apps, OTA updates, or NFC digital car keys.
 
-Respond in the user's language (English, Vietnamese, Chinese, Spanish, Portuguese, Indonesian, Russian, Arabic, etc.) and match exact OEM menu names. Resolve `<skill-dir>` from the directory containing this `SKILL.md` before invoking any script or reading references.
+Respond in the user's language (English, Vietnamese, Chinese, Spanish, Portuguese, Indonesian, Russian, Arabic, etc.), use plain non-technical explanations unless the user asks for technical details, and match exact OEM menu names. Resolve `<skill-dir>` from the directory containing this `SKILL.md` before invoking any script or reading references.
 
 ## Activation Boundary & Safety Contract
 
@@ -27,7 +27,11 @@ Respond in the user's language (English, Vietnamese, Chinese, Spanish, Portugues
 ## Workflow (5 Phases)
 
 ### Phase 0 — Onboarding & Connection Check
-1. Check whether `adb` is installed (`adb version`). If the user has no PC/cable or declines ADB, switch cleanly to **No-PC UI Mode**: identify the phone's brand/OS, load only its matching `references/oem-*.md`, and give the tailored manual checklist.
+1. Check whether `adb` is installed (`adb version`).
+   - If the user has no PC/cable or prefers not to connect via USB, switch directly to **No-PC UI Mode**: identify the phone's brand/OS, load only its matching `references/oem-*.md`, and give the clear tap-by-tap phone checklist.
+   - If `adb` is missing **and** the user has a computer + USB cable and wants automatic optimization, proactively offer two plain-language choices before proceeding:
+     - **(A) Automatic setup:** Offer to install Android Platform-Tools (`adb`) for them (`brew install android-platform-tools` on macOS, `winget install Google.PlatformTools` on Windows, `sudo apt install android-tools-adb` on Ubuntu/Debian) once they confirm, then walk them step-by-step through enabling USB Debugging.
+     - **(B) No-PC / No-Cable UI Mode:** Install nothing on the computer and give the tailored on-phone Settings checklist immediately.
 2. Check connected devices (`adb devices -l`):
    - `unauthorized`: ask the user to unlock the phone, check "Always allow from this computer", and tap **Allow**.
    - `no permissions` (Linux): guide configuring udev rules or restarting `adb` with proper USB access.

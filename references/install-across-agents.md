@@ -1,60 +1,72 @@
-# Installing `cn-android-optimizer` Across Agentic Coding Tools
+# Installing `cn-android-optimizer` Across AI Agents
 
-This skill follows the open **Agent Skills specification** (`SKILL.md` + `references/` + stdlib `scripts/`). It uses zero runtime-specific tool names and zero third-party Python packages, so the exact same folder works across Antigravity, Claude Code, OpenAI Codex CLI, OpenCode, Cursor, and Gemini CLI.
+This skill follows the open **Agent Skills specification** (`SKILL.md` at repository root + `references/` + stdlib `scripts/`). It uses zero runtime-specific tool names and zero third-party Python packages, so the exact same folder works across Antigravity, Claude Code, Cursor, OpenAI Codex CLI, OpenCode, and Gemini CLI on macOS, Linux, and Windows.
 
-## Prerequisites on Host Machine
+## Option 1 — Ask Your AI Agent (No Terminal Required)
 
-- **Python 3.9+** (`python3` on macOS/Linux; `python` on Windows).
-- **Android Platform-Tools (`adb`)** for USB/Wireless ADB mode:
-  - **macOS:** `brew install android-platform-tools`
-  - **Windows (winget):** `winget install Google.PlatformTools`
-  - **Ubuntu/Debian:** `sudo apt install android-tools-adb`
-- **Execution on Windows:** Use the generated Python runner `python <backup-dir>\run_plan.py apply` (and `rollback`) natively in PowerShell/CMD—no Git Bash or WSL required. On macOS/Linux (or Git Bash/WSL), either `./apply_optimization.sh` or `python3 run_plan.py apply` works.
+Paste this message into your AI agent chat:
 
-## Install Commands (Copy or Symlink)
+> `Install the cn-android-optimizer skill from https://github.com/PiPyL/cn-android-optimizer for my AI agent, and let me know when you're ready to help with my phone.`
 
-Replace `<SKILL_SRC>` with the absolute path to your `cn-android-optimizer` folder.
+The agent will automatically install the skill into its skills directory and guide you through optimizing your phone.
+
+## Option 2 — One-Command Universal Install (`skills.sh`)
+
+Auto-detects installed AI agents and links the skill globally:
+
+```bash
+npx skills add PiPyL/cn-android-optimizer -g
+```
+
+## Option 3 — Direct GitHub Clone per Agent
+
+Clone directly from GitHub into the skills folder for the AI agent(s) you use:
 
 ### macOS / Linux
 
 ```bash
+REPO="https://github.com/PiPyL/cn-android-optimizer.git"
+
 # 1. Antigravity (global skills)
 mkdir -p "$HOME/.gemini/config/skills"
-ln -s "<SKILL_SRC>" "$HOME/.gemini/config/skills/cn-android-optimizer"
+git clone --depth 1 "$REPO" "$HOME/.gemini/config/skills/cn-android-optimizer"
 
 # 2. Claude Code (personal skills)
 mkdir -p "$HOME/.claude/skills"
-ln -s "<SKILL_SRC>" "$HOME/.claude/skills/cn-android-optimizer"
+git clone --depth 1 "$REPO" "$HOME/.claude/skills/cn-android-optimizer"
 
 # 3. OpenAI Codex CLI
 mkdir -p "$HOME/.codex/skills"
-ln -s "<SKILL_SRC>" "$HOME/.codex/skills/cn-android-optimizer"
+git clone --depth 1 "$REPO" "$HOME/.codex/skills/cn-android-optimizer"
 
 # 4. OpenCode
 mkdir -p "$HOME/.config/opencode/skills"
-ln -s "<SKILL_SRC>" "$HOME/.config/opencode/skills/cn-android-optimizer"
+git clone --depth 1 "$REPO" "$HOME/.config/opencode/skills/cn-android-optimizer"
 
 # 5. Cursor
 mkdir -p "$HOME/.cursor/skills"
-ln -s "<SKILL_SRC>" "$HOME/.cursor/skills/cn-android-optimizer"
+git clone --depth 1 "$REPO" "$HOME/.cursor/skills/cn-android-optimizer"
 
 # 6. Gemini CLI
 mkdir -p "$HOME/.gemini/skills"
-ln -s "<SKILL_SRC>" "$HOME/.gemini/skills/cn-android-optimizer"
+git clone --depth 1 "$REPO" "$HOME/.gemini/skills/cn-android-optimizer"
 
 # 7. Universal cross-agent convention (.agents/skills)
 mkdir -p "$HOME/.agents/skills"
-ln -s "<SKILL_SRC>" "$HOME/.agents/skills/cn-android-optimizer"
+git clone --depth 1 "$REPO" "$HOME/.agents/skills/cn-android-optimizer"
 ```
 
-*(Prefer `cp -R` instead of `ln -s` if you want an independent copy that does not depend on `<SKILL_SRC>`.)*
+*(If you already cloned the repo locally to `<SKILL_SRC>`, you can symlink with `ln -s "<SKILL_SRC>" "<target>/cn-android-optimizer"` or copy with `cp -R` instead of cloning again.)*
 
 ### Windows (PowerShell)
 
-The helper below creates missing parent folders and replaces any existing target cleanly (avoiding nested folder copies):
+Clones once into a temporary folder and copies cleanly into every target agent directory (creating missing parents and replacing older copies cleanly):
 
 ```powershell
-$SkillSrc = "<SKILL_SRC>"
+$TmpSrc = Join-Path $env:TEMP "cn-android-optimizer-install"
+if (Test-Path $TmpSrc) { Remove-Item -Recurse -Force $TmpSrc }
+git clone --depth 1 https://github.com/PiPyL/cn-android-optimizer.git $TmpSrc
+
 $Targets = @(
   "$env:USERPROFILE\.gemini\config\skills\cn-android-optimizer",
   "$env:USERPROFILE\.gemini\skills\cn-android-optimizer",
@@ -69,9 +81,29 @@ foreach ($dst in $Targets) {
   $parent = Split-Path -Parent $dst
   New-Item -ItemType Directory -Force -Path $parent | Out-Null
   if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
-  Copy-Item -Recurse -Force $SkillSrc $dst
+  Copy-Item -Recurse -Force $TmpSrc $dst
 }
+Remove-Item -Recurse -Force $TmpSrc
 ```
+
+## Downloading a ZIP from GitHub (Important Warning)
+
+If you use **Code → Download ZIP** on GitHub instead of `npx` or `git clone`:
+
+1. Extract the ZIP archive.
+2. **Rename the folder from `cn-android-optimizer-main` to `cn-android-optimizer`** before moving it into your agent's skills directory.
+3. Verify the final path ends with `cn-android-optimizer/SKILL.md` (not `cn-android-optimizer-main/SKILL.md` or nested `cn-android-optimizer/cn-android-optimizer/SKILL.md`). Leaving the `-main` suffix causes many agents to silently ignore the skill.
+
+## Host Prerequisites (Optional for No-PC Mode)
+
+- **No-PC UI Mode:** Needs nothing installed on a computer—your AI guides you through the exact Settings toggles on your phone.
+- **USB / Wireless ADB Mode:**
+  - **Python 3.9+** (`python3` on macOS/Linux; `python` on Windows).
+  - **Android Platform-Tools (`adb`)** — your AI can offer to install this for you during Phase 0, or install manually:
+    - **macOS:** `brew install android-platform-tools`
+    - **Windows (winget):** `winget install Google.PlatformTools`
+    - **Ubuntu/Debian:** `sudo apt install android-tools-adb`
+  - **Execution on Windows:** Use the generated Python runner `python <backup-dir>\run_plan.py apply` (and `rollback`) natively in PowerShell/CMD—no Git Bash or WSL required. On macOS/Linux (or Git Bash/WSL), either `./apply_optimization.sh` or `python3 run_plan.py apply` works.
 
 ## On-Device Execution Without a PC (Advanced)
 
