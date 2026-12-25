@@ -15,7 +15,7 @@ Respond in the user's language (English, Vietnamese, Chinese, Spanish, Portugues
 
 ## Activation Boundary & Safety Contract
 
-- **Use when:** A user wants to fix delayed/missed notifications, broken Gemini/Google Maps voice search, Android Auto setup issues, high idle battery drain, missing regional/non-Chinese app locale, or CN ROM annoyances on a Chinese domestic Android phone used internationally.
+- **Use when:** A user wants to fix delayed/missed notifications, broken Gemini/Google Maps voice search, Android Auto setup issues, high idle battery drain, missing regional/non-Chinese app locale, or other CN ROM annoyances on a Chinese domestic Android phone used internationally (uncovered symptoms outside M1–M7 are handled via Phase 2b conditional research).
 - **Hand off / refuse:** Do not root, unlock bootloaders, flash partitions/ROMs, bypass licenses, or attempt fixes on **Huawei HarmonyOS NEXT** (non-AOSP). If `probe.py` reports `huawei_harmonyos_next`, stop immediately and explain why.
 - **Hard safety boundaries:**
   1. **User-space ADB only (`UID 2000`, `--user 0`):** Never modify protected secondary users (e.g. XSpace / Private Space `User 666`). Only note cloned-app users (`User 999`) for manual UI adjustment unless the user explicitly asks.
@@ -71,18 +71,22 @@ Present a concise audit table mapped to the **7 Universal CN Phone Modules** (ac
 
 Wait for explicit user confirmation before mutating the device.
 
-### Phase 2b — Conditional Community Research (New ROMs / Mismatches Only)
+### Phase 2b — Conditional Community Research (New ROMs, Uncovered Issues & Mismatches)
 Run the deterministic freshness check against `references/knowledge-index.json` and any local cache:
 
 ```bash
 python3 "<skill-dir>/scripts/check_freshness.py" \
   --probe "<work-dir>/probe.json" \
+  --symptom "<short_slug_if_outside_M1_to_M7>" \
   --cache "<work-dir>/community-cache.json" \
   --out "<work-dir>/freshness.json"
 ```
 
+- **Always pass `--symptom "<slug>"`** whenever the user reports an issue not covered by M1–M7 (e.g. `bluetooth_ldac_drop`, `chromecast_missing`, `lockscreen_cn_clock`, `nfc_pos_fail`), and pass `--apply-log "<backup-dir>/apply.log"` if re-checking after a `[MISMATCH]` in Phase 4.
+- **No-PC uncovered issues:** When no `probe.json` exists, run `check_freshness.py --os-family <os_family> --brand "<brand>" --model "<model>" --symptom "<slug>"`, follow `references/community-research.md`, and emit **`ui_step` actions only** (validated with `validate_actions.py`, zero ADB commands).
 - When `research_needed` is `false`, skip directly to Phase 3 (reuse `cached_entry` if `cache_hit` is `true`).
-- When `research_needed` is `true` and **web search capability** is available, load `references/community-research.md`, emit structured candidates matching `references/action-schema.json`, validate them with `scripts/validate_actions.py`, obtain explicit user approval, and pass `--extra-actions "<work-dir>/validated_actions.json"` to `generate_plan.py`.
+- When `research_needed` is `true` and **web search capability** is available, load `references/community-research.md`, run at most 1 **targeted read-only ADB inspection** (`settings get`, `getprop`, `dumpsys`, or filtered `logcat -d`) in ADB mode to confirm root cause and record the live `original_value` baseline, emit structured candidates matching `references/action-schema.json`, validate them with `scripts/validate_actions.py`, obtain explicit user approval, and pass `--extra-actions "<work-dir>/validated_actions.json"` to `generate_plan.py`.
+- **Graceful degradation (when no safe ADB action fits `action-schema.json`):** (1) prefer a verified `ui_step` on-phone toggle, (2) state the honest CN ROM / hardware hard limit if non-root fixes cannot solve it, or (3) clearly hand off if the issue is an unrelated hardware defect or third-party app bug—never improvise raw shell commands.
 - When web search capability is unavailable or offline, proceed with AOSP playbooks + manual UI checklists and note that community lookup was skipped. Never edit files inside `<skill-dir>`; optionally export live `[OK]`-verified fixes to `<work-dir>/contribution-proposal.md` via `scripts/export_contribution.py`.
 
 ### Phase 3 — Backup, Script Generation & Safe Execution

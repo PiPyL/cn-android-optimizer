@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any, Optional
@@ -28,6 +29,7 @@ def evaluate_freshness(
     symptom: Optional[str] = None,
     force_refresh: bool = False,
     today: Optional[dt.date] = None,
+    no_pc: bool = False,
 ) -> dict[str, Any]:
     """Return structured freshness decision, reasons, cache status, and sanitized query context."""
     index = load_knowledge_index()
@@ -66,26 +68,31 @@ def evaluate_freshness(
         reasons.append("apply_log_mismatch")
 
     known_symptoms = set(index.get("known_symptoms", []))
-    clean_symptom = (symptom or "").strip()
+    clean_symptom = re.sub(r"\s+", "_", (symptom or "").strip().lower())
     if clean_symptom and clean_symptom not in known_symptoms:
         reasons.append(f"uncovered_symptom ({clean_symptom})")
 
-    cache_key = f"{os_family}|{model}|{build_display}|{sdk}"
+    symptom_key = clean_symptom or "_general"
+    legacy_cache_key = f"{os_family}|{model}|{build_display}|{sdk}"
+    cache_key = f"{legacy_cache_key}|{symptom_key}"
     cache_hit = False
     cached_entry: Optional[dict[str, Any]] = None
 
     if not force_refresh and isinstance(cache_data, dict):
         entries = cache_data.get("entries", cache_data)
-        if isinstance(entries, dict) and cache_key in entries and isinstance(entries[cache_key], dict):
-            cand = entries[cache_key]
-            cached_at_raw = cand.get("cached_at", "")
-            try:
-                cached_at = dt.date.fromisoformat(str(cached_at_raw)[:10])
-                if 0 <= (ref_today - cached_at).days <= cache_ttl_days:
-                    cache_hit = True
-                    cached_entry = cand
-            except ValueError:
-                cache_hit = False
+        if isinstance(entries, dict):
+            cand = entries.get(cache_key)
+            if cand is None and not clean_symptom:
+                cand = entries.get(legacy_cache_key)
+            if isinstance(cand, dict):
+                cached_at_raw = cand.get("cached_at", "")
+                try:
+                    cached_at = dt.date.fromisoformat(str(cached_at_raw)[:10])
+                    if 0 <= (ref_today - cached_at).days <= cache_ttl_days:
+                        cache_hit = True
+                        cached_entry = cand
+                except ValueError:
+                    cache_hit = False
 
     research_needed = bool(reasons) and not cache_hit
 
@@ -102,6 +109,8 @@ def evaluate_freshness(
     return {
         "schema_version": 1,
         "checked_at": ref_today.isoformat(),
+        "mode": "no_pc_ui_only" if no_pc else "adb",
+        "allowed_action_types": ["ui_step"] if no_pc else None,
         "research_needed": research_needed,
         "reasons": reasons,
         "cache_hit": cache_hit,
@@ -119,9 +128,14 @@ def evaluate_freshness(
 
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Check whether probe.json needs conditional community web research."
+        description="Check whether probe.json (or a No-PC device profile) needs conditional community web research."
     )
-    parser.add_argument("--probe", required=True, help="Path to probe.json")
+    parser.add_argument("--probe", help="Path to probe.json (optional in No-PC mode when --os-family is provided)")
+    parser.add_argument("--os-family", help="No-PC mode OEM family (e.g. vivo_originos, oppo_coloros, xiaomi_hyperos, honor_magicos, generic_aosp)")
+    parser.add_argument("--brand", default="", help="Optional device brand for No-PC mode")
+    parser.add_argument("--model", default="", help="Optional device model for No-PC mode")
+    parser.add_argument("--android-release", default="", help="Optional Android version for No-PC mode")
+    parser.add_argument("--sdk", type=int, default=None, help="Optional Android SDK int for No-PC mode")
     parser.add_argument("--apply-log", help="Optional path to apply.log to detect [MISMATCH] triggers")
     parser.add_argument("--cache", help="Optional path to <work-dir>/community-cache.json")
     parser.add_argument("--symptom", help="Optional user-reported symptom slug")
@@ -130,7 +144,24 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--out", help="Write freshness report JSON to path instead of stdout")
     args = parser.parse_args(argv)
 
-    probe = json.loads(Path(args.probe).read_text(encoding="utf-8"))
+    if not args.probe and not args.os_family:
+        print("ERROR: Either --probe or --os-family is required.", file=sys.stderr)
+        return 2
+
+    no_pc = not bool(args.probe)
+    if args.probe:
+        probe = json.loads(Path(args.probe).read_text(encoding="utf-8"))
+    else:
+        probe = {
+            "device": {
+                "os_family": args.os_family,
+                "brand": args.brand,
+                "model": args.model,
+                "build_display": "no_pc",
+                "android_release": args.android_release,
+                "sdk": args.sdk,
+            }
+        }
     apply_log_text = Path(args.apply_log).read_text(encoding="utf-8", errors="replace") if args.apply_log and Path(args.apply_log).is_file() else None
     cache_data = None
     if args.cache and Path(args.cache).is_file():
@@ -147,6 +178,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         symptom=args.symptom,
         force_refresh=args.force_refresh,
         today=ref_today,
+        no_pc=no_pc,
     )
     payload = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:

@@ -1490,6 +1490,52 @@ class TestFreshnessAndCache(unittest.TestCase):
 
         r_sym = check_freshness.evaluate_freshness(fix, symptom="wifi7_disconnect", today=today)
         self.assertTrue(any("uncovered_symptom" in x for x in r_sym["reasons"]))
+        self.assertTrue(r_sym["cache_key"].endswith("|wifi7_disconnect"))
+
+        # Symptom-scoped cache isolation: caching wifi7_disconnect must NOT mask bluetooth_ldac_drop or general check
+        sym_cache = {"entries": {r_sym["cache_key"]: {"cached_at": "2026-12-20", "actions": []}}}
+        r_sym_hit = check_freshness.evaluate_freshness(fix, cache_data=sym_cache, symptom="wifi7_disconnect", today=today)
+        self.assertTrue(r_sym_hit["cache_hit"])
+        self.assertFalse(r_sym_hit["research_needed"])
+
+        r_other_sym = check_freshness.evaluate_freshness(fix, cache_data=sym_cache, symptom="bluetooth_ldac_drop", today=today)
+        self.assertFalse(r_other_sym["cache_hit"])
+        self.assertTrue(r_other_sym["research_needed"])
+        self.assertTrue(r_other_sym["cache_key"].endswith("|bluetooth_ldac_drop"))
+
+        # Legacy 4-part cache key falls back for general checks only, never masking an explicit symptom
+        legacy_4part = "|".join(r_sdk["cache_key"].split("|")[:4])
+        legacy_cache = {"entries": {legacy_4part: {"cached_at": "2026-12-20", "actions": []}}}
+        self.assertTrue(check_freshness.evaluate_freshness(fix_sdk, cache_data=legacy_cache, today=today)["cache_hit"])
+        r_sdk_sym = check_freshness.evaluate_freshness(
+            fix_sdk, cache_data=legacy_cache, symptom="chromecast_missing", today=today
+        )
+        self.assertFalse(r_sdk_sym["cache_hit"])
+        self.assertTrue(r_sdk_sym["research_needed"])
+
+    def test_no_pc_freshness_cli_and_symptom_normalization(self) -> None:
+        with tempfile.TemporaryDirectory() as td_str:
+            out_path = Path(td_str) / "freshness_nopc.json"
+            rc = check_freshness.main(
+                [
+                    "--os-family", "vivo_originos",
+                    "--brand", "vivo",
+                    "--model", "X200",
+                    "--symptom", "Bluetooth LDAC drop",
+                    "--today", "2026-12-25",
+                    "--out", str(out_path),
+                ]
+            )
+            self.assertEqual(rc, 0)
+            rep = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(rep["mode"], "no_pc_ui_only")
+            self.assertEqual(rep["allowed_action_types"], ["ui_step"])
+            self.assertTrue(rep["research_needed"])
+            self.assertEqual(rep["sanitized_query_context"]["symptom"], "bluetooth_ldac_drop")
+            self.assertTrue(rep["cache_key"].endswith("|no_pc|None|bluetooth_ldac_drop"))
+
+        # Must fail with exit code 2 when neither --probe nor --os-family is passed
+        self.assertEqual(check_freshness.main([]), 2)
 
 
 class TestSanitizeSnapshot(unittest.TestCase):
