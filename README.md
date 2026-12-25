@@ -1,6 +1,6 @@
 # CN Android Optimizer (`cn-android-optimizer`)
 
-Cross-agent skill for diagnosing and safely optimizing Chinese domestic Android phones in Vietnam using standard non-root ADB (`--user 0`) or No-PC UI checklists.
+Cross-agent skill for diagnosing and safely optimizing Chinese domestic Android phones worldwide using standard non-root ADB (`--user 0`) or No-PC UI checklists.
 
 ## Supported OEMs
 
@@ -16,8 +16,8 @@ Cross-agent skill for diagnosing and safely optimizing Chinese domestic Android 
 ## Key Capabilities (7 Universal CN Phone Modules)
 
 - **M1 — GMS & Play Store Links:** Detects disabled (`pm list packages -d`) or missing GMS/Play Store early and routes store links away from CN app markets (`--fix-play-links`).
-- **M2 — Vietnamese Locale, Font & Keyboard:** Detects system locale, grants `CHANGE_CONFIGURATION` to MoreLocale 2 (`--grant-morelocale2`), fixes bold Vietnamese fonts (Roboto), and disables Secure Keyboard across all OEMs.
-- **M3 — Notifications, Wearables & Cloned Apps:** Lean Doze whitelist (`<= 18` apps, prioritized `google_fcm_core` → `banking_vn` → `messaging_core`), auto-protects smartwatches & digital car keys (`wearables_and_car_companions`), and names each OEM's clone feature (*Dual Apps* / *App Cloner* / *App Clone* / *App Twin*).
+- **M2 — Locale, Font & Keyboard:** Detects system locale, grants `CHANGE_CONFIGURATION` to MoreLocale 2 (`--grant-morelocale2`), fixes bold diacritics/non-CJK fonts (Roboto / Noto Sans), and disables OEM Secure Keyboard across all OEMs.
+- **M3 — Notifications, Wearables & Cloned Apps:** Lean Doze whitelist (`<= 18` apps, prioritized `google_fcm_core` → `banking_and_payments` → `messaging_core`; pass `--keep-apps` for local banks/eID apps), auto-protects smartwatches & digital car keys (`wearables_and_car_companions`), and names each OEM's clone feature (*Dual Apps* / *App Cloner* / *App Clone* / *App Twin*).
 - **M4 — Safe CN Debloat, Ads & Privacy:** Balanced Tier-1 opt-in debloat (`--debloat-safe` / `--debloat-pkgs`) with Red-Zone protection, 1-to-1 reinstall rollback, and telemetry/ad opt-outs.
 - **M5 — GPS, VoLTE/5G & Region Checks:** Opt-in `--fix-gps`, telephony & VoLTE guidance vs hardware band limits, plus CN region-lock warnings.
 - **M6 — Voice / Gemini & Android Auto (Opt-In):** Opt-in `--fix-voice` / `--mode voice` with live service discovery and `com.google.android.tts` (`RECORD_AUDIO`) ordering—leaving voice untouched in `--mode balanced` unless requested.

@@ -20,33 +20,35 @@
 | `com.hihonor.android.hwouc` | Official OTA updater |
 | `com.hihonor.android.launcher`, `com.huawei.android.launcher`, `com.hihonor.securityserver` | Stock MagicOS launcher and core security service |
 
-## 3. Android Auto, Voice & Vietnamese Capability Check
+## 3. Android Auto, Voice & Locale Capability Check
 
 - **Android Auto:** Support varies by MagicOS CN model and update version. Always check `probe.py`'s `android_auto_capability` (`gearhead` `SYSTEM` flag) first:
   - If `SYSTEM` is present → run Playbook B (Assistant role, `GsaVoiceInteractionService`, `com.google.android.tts` `RECORD_AUDIO`).
   - If `gearhead` is user-only or missing → inform the user honestly that car projection may not initialize on that CN build without a Global ROM or AI Box.
 - **YOYO vs Google/Gemini:** MagicOS CN defaults voice/assistant actions to YOYO. Read back `role.ASSISTANT`, `secure.assistant`, and `secure.voice_recognition_service` after writing to verify MagicOS did not revert them.
-- **Vietnamese Language:** Many MagicOS CN builds include partial or full Vietnamese; if a model only offers English/Chinese, offer the **MoreLocale 2** (`CHANGE_CONFIGURATION`) workaround from `references/aosp-playbooks.md`.
+- **Non-Chinese System Languages:** Many MagicOS CN builds include broad international language packs; if a model only offers English/Chinese, offer the **MoreLocale 2** (`CHANGE_CONFIGURATION`) workaround from `references/aosp-playbooks.md`.
 
 ## 4. Mandatory Manual UI Checklist (MagicOS CN)
 
+Present this checklist in the user's language:
+
 1. **Enable Google Services:** *Settings → Apps / Users & accounts → Google Play Services* → **ON**, then install Play Store from HONOR App Market.
 2. **Fix Delayed Notifications (The 3-Toggle App Launch Rule):**
-   - Go to *Settings → Apps → App launch* (Quản lý khởi chạy ứng dụng).
-   - For **Google Play Services**, **Google**, **Gemini**, **Zalo, Messenger, Telegram, Gmail, and primary banking apps**:
+   - Go to *Settings → Apps → App launch*.
+   - For **Google Play Services**, **Google**, **Gemini**, **WhatsApp, Telegram, Messenger, Gmail, and primary banking apps**:
      - Turn **OFF** *Manage automatically*.
      - Turn **ON** all three manual toggles: **Auto-launch**, **Secondary launch**, and **Run in background**.
    - Go to *Settings → Battery → More battery settings* → enable **Stay connected when device sleeps**.
    - Lock 3–5 core chat apps in **Recents** (swipe down on the app card to show the lock icon).
 3. **Default Apps, Play Links, Secure Keyboard & Font:**
-   - Set Chrome/Cốc Cốc as default browser and **Google Wallet** as default NFC payment app (*Settings → More connections → NFC → Default payment app*).
+   - Set Chrome/Firefox/Brave as default browser and **Google Wallet** as default NFC payment app (*Settings → More connections → NFC → Default payment app*).
    - Clear *Open by default* & disable auto-update in **HONOR App Market** (`com.hihonor.appmarket`) and combine with `--fix-play-links`.
-   - *Settings → System & updates → Language & input* → turn **OFF** **Secure input** so password managers and Vietnamese keyboards work cleanly.
-   - If bold Vietnamese characters break in Facebook, switch system font to **Roboto** in *Themes → Fonts*.
+   - *Settings → System & updates → Language & input* → turn **OFF** **Secure input** so password managers and third-party keyboards work cleanly.
+   - If bold diacritics or non-CJK fonts break in Facebook/browsers, switch system font to **Roboto** (or **Noto Sans**) in *Themes → Fonts*.
 4. **Ads, Telemetry, GPS & Battery Tweaks:**
    - *Settings → Privacy* → disable **User Experience Improvement Program** and **Personalized ads**; turn off recommendations in File Manager / Themes.
    - Restrict heavy social/shopping apps to *Manage automatically*, disable **HONOR RAM Turbo** if toggleable; if Maps GPS drifts in cities, enable *Google Location Accuracy* and use `--fix-gps`.
-5. **VNeID & Banking Safety Exit:** Unplug USB cable, disable **USB debugging** and **Developer options**, and reboot once.
+5. **Banking & Digital-ID Safety Exit:** Unplug USB cable, disable **USB debugging** and **Developer options**, and reboot once.
 
 ## 5. Honest Hard Limits (Report Upfront)
 

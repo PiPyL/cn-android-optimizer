@@ -35,8 +35,11 @@ SERIAL_KV_RE = re.compile(
     r"(?i)(\"?\b(?:ro\.(?:boot\.)?serialno|device_?serial|serial)\b\"?\s*[:=]\s*\"?|^\s*Device\s*:\s*)([A-Za-z0-9_-]{6,})",
     re.MULTILINE,
 )
-VN_PHONE_RE = re.compile(
-    r"(?<!\d)(?:\+84|0)(?:3|5|7|8|9)(?:[\s.-]?\d){8}(?!\d)"
+INTL_PHONE_RE = re.compile(
+    r"(?<![A-Za-z0-9+])(?:\+[1-9]\d{0,2}[\s.-]?(?:\(\d{1,4}\)[\s.-]?)?(?:\d[\s.-]?){6,12}\d)(?!\d)"
+)
+LOCAL_PHONE_RE = re.compile(
+    r"(?<!\d)0(?:3|5|7|8|9)(?:[\s.-]?\d){8}(?!\d)"
 )
 USERINFO_RE = re.compile(r"(UserInfo\{\d+:)(.*)(:[0-9a-fA-F]+\})")
 
@@ -63,7 +66,8 @@ PHONE_JSON_KEYS = {"phone", "phone_number", "mobile"}
 def _load_banking_packages() -> list[str]:
     try:
         data = json.loads(REDZONE_PATH.read_text(encoding="utf-8"))
-        pkgs = data.get("vn_app_categories", {}).get("banking_vn", [])
+        cats = data.get("app_categories") or data.get("vn_app_categories", {})
+        pkgs = cats.get("banking_and_payments") or cats.get("banking_vn", [])
         return [p for p in pkgs if isinstance(p, str) and p]
     except (OSError, json.JSONDecodeError):
         return []
@@ -107,7 +111,8 @@ def sanitize_text(
     out = AUTH_SCHEME_RE.sub(r"\1[REDACTED_TOKEN]", out)
     out = AUTH_KV_RE.sub(r"\1[REDACTED_TOKEN]", out)
     out = IMEI_RE.sub(r"\1[REDACTED_IMEI]", out)
-    out = VN_PHONE_RE.sub("[REDACTED_PHONE]", out)
+    out = INTL_PHONE_RE.sub("[REDACTED_PHONE]", out)
+    out = LOCAL_PHONE_RE.sub("[REDACTED_PHONE]", out)
     out = USERINFO_RE.sub(_redact_userinfo_match, out)
     if redact_serial:
         out = GETPROP_SERIAL_RE.sub(r"\1[REDACTED_SERIAL]\3", out)
@@ -240,7 +245,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--in", dest="in_path", required=True, help="Input text/JSON file path")
     parser.add_argument("--out", dest="out_path", required=True, help="Output sanitized file path")
     parser.add_argument("--redact-serial", action="store_true", help="Also redact device serial values")
-    parser.add_argument("--keep-banking", action="store_true", help="Keep Vietnamese banking package names unredacted")
+    parser.add_argument("--keep-banking", action="store_true", help="Keep banking & payment package names unredacted")
     parser.add_argument(
         "--secret",
         action="append",

@@ -65,7 +65,7 @@ PERSONAL_ASSISTANT_PERM_TARGETS: dict[str, list[str]] = {
 
 EXTRA_CAR_PERM_TARGETS: dict[str, list[str]] = {
     "com.google.android.apps.maps": ["android.permission.ACCESS_BACKGROUND_LOCATION"],
-    "com.grabtaxi.passenger": ["android.permission.ACCESS_BACKGROUND_LOCATION"],
+    "com.waze": ["android.permission.ACCESS_BACKGROUND_LOCATION"],
 }
 
 GPS_PERM_TARGETS: dict[str, list[str]] = {
@@ -536,7 +536,7 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
             if parts[0] == "user":
                 doze_user.append(parts[1])
 
-    cats = redzone["vn_app_categories"]
+    cats = redzone.get("app_categories") or redzone.get("vn_app_categories", {})
     installed_by_cat: dict[str, list[str]] = {}
     for cname, plist in cats.items():
         installed_by_cat[cname] = [p for p in plist if p in installed_u0]

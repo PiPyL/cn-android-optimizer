@@ -187,10 +187,13 @@ def select_doze_core_apps(
                 for p in cats.get("google_core", [])
                 if p in {"com.google.android.gms", "com.google.android.gsf"}
             ]
+        banking_pkgs = cats.get("banking_and_payments")
+        if banking_pkgs is None:
+            banking_pkgs = cats.get("banking_vn", [])
         ordered = list(
             dict.fromkeys(
                 fcm_core
-                + cats.get("banking_vn", [])
+                + banking_pkgs
                 + cats.get("messaging_core", [])
             )
         )
@@ -479,18 +482,19 @@ def build_plan(
         if do_extra_car:
             extra_src = probe.get("extra_car_permissions_user0")
             if extra_src is None:
-                companion_set = set(cats.get("wearables_and_car_companions", [])) | {"com.grabtaxi.passenger"}
+                companion_set = set(cats.get("wearables_and_car_companions", []))
                 extra_src = {
                     k: v for k, v in probe.get("permissions_user0", {}).items() if k in companion_set
                 }
-                if "com.google.android.apps.maps" in probe.get("permissions_user0", {}):
-                    bg = probe["permissions_user0"]["com.google.android.apps.maps"].get(
-                        "android.permission.ACCESS_BACKGROUND_LOCATION"
-                    )
-                    if bg is not None:
-                        extra_src["com.google.android.apps.maps"] = {
-                            "android.permission.ACCESS_BACKGROUND_LOCATION": bg
-                        }
+                for nav_pkg in ("com.google.android.apps.maps", "com.waze"):
+                    if nav_pkg in probe.get("permissions_user0", {}):
+                        bg = probe["permissions_user0"][nav_pkg].get(
+                            "android.permission.ACCESS_BACKGROUND_LOCATION"
+                        )
+                        if bg is not None:
+                            extra_src[nav_pkg] = {
+                                "android.permission.ACCESS_BACKGROUND_LOCATION": bg
+                            }
             for pkg, pmap in extra_src.items():
                 validate_package(pkg)
                 missing = [validate_permission(p) for p, granted in pmap.items() if granted is False]
@@ -516,7 +520,7 @@ def build_plan(
                     voice_actions["restart_tts_before_setting"] = True
             voice_actions["grants"] = grants
 
-    # 3. Battery optimization (driven by safety-redzone.json bucket_policy; excludes car_key_companion)
+    # 3. Battery optimization (driven by safety-redzone.json bucket_policy; excludes wearables_and_car_companions)
     battery_settings: list[tuple[str, str, str, str]] = []  # (ns, key, new_val, orig_val)
     trim_wl: list[str] = []
     rare_buckets: list[str] = []
@@ -865,7 +869,7 @@ def render_apply_script(plan: dict[str, Any]) -> str:
         lines.append("")
 
     if plan["locale_grants"]:
-        lines.append('log "=== 7. MoreLocale 2 Vietnamese Locale Permission (User 0) ==="')
+        lines.append('log "=== 7. MoreLocale 2 App Locale Permission (User 0) ==="')
         for pkg, plist in plan["locale_grants"].items():
             lines.append(f"if has_pkg {shlex.quote(pkg)}; then")
             for perm in plist:
@@ -1115,7 +1119,7 @@ def render_apply_script(plan: dict[str, Any]) -> str:
     lines.extend(
         [
             'log "=== SUMMARY: ${OK_COUNT} OK / ${MISMATCH_COUNT} MISMATCH (log: $LOG_FILE) ==="',
-            'log "=== DONE: Unplug USB cable and turn OFF USB Debugging & Developer Options (VNeID/Banking safety) ==="',
+            'log "=== DONE: Unplug USB cable and turn OFF USB Debugging & Developer Options (Banking/Digital-ID safety) ==="',
             'if [ "$MISMATCH_COUNT" -gt 0 ]; then exit 3; fi',
             "",
         ]
@@ -1472,7 +1476,7 @@ def do_apply(serial: Optional[str]) -> int:
                 adb_shell(serial, "pm", "verify-app-links", "--re-verify", pl["play_store"])
 
         if PLAN.get("locale_grants"):
-            log("=== 7. MoreLocale 2 Vietnamese Locale Permission (User 0) ===")
+            log("=== 7. MoreLocale 2 App Locale Permission (User 0) ===")
             for pkg, plist in PLAN["locale_grants"].items():
                 if pkg in installed:
                     for perm in plist:
@@ -1644,7 +1648,7 @@ def do_apply(serial: Optional[str]) -> int:
                     ok(f"debloated {{pkg}}")
 
         log(f"=== SUMMARY: {{ok_count}} OK / {{mismatch_count}} MISMATCH (log: {{log_path}}) ===")
-        log("=== DONE: Unplug USB cable and turn OFF USB Debugging & Developer Options (VNeID/Banking safety) ===")
+        log("=== DONE: Unplug USB cable and turn OFF USB Debugging & Developer Options (Banking/Digital-ID safety) ===")
 
     return 3 if mismatch_count > 0 else 0
 
@@ -1840,7 +1844,7 @@ def render_summary_md(plan: dict[str, Any]) -> str:
         lines.append("")
 
     if plan["locale_grants"]:
-        lines.append("### 7. MoreLocale 2 Vietnamese Locale Permission")
+        lines.append("### 7. MoreLocale 2 App Locale Permission")
         for pkg, plist in plan["locale_grants"].items():
             lines.append(f"- Grant on `{pkg}`: `{', '.join(plist)}`")
         lines.append("")
@@ -1873,7 +1877,7 @@ def render_summary_md(plan: dict[str, Any]) -> str:
 
     lines.extend(
         [
-            "## Mandatory Exit Safety Step (VNeID & Vietnamese Banking)",
+            "## Mandatory Exit Safety Step (Banking & Digital-ID Apps)",
             "After running `./apply_optimization.sh` (or `python run_plan.py apply`), **unplug the USB cable, disable USB Debugging and Developer Options**, then reboot once.",
             "",
         ]
@@ -1904,7 +1908,7 @@ def render_readme_md(plan: dict[str, Any]) -> str:
             "```",
             "",
             "## Safety Reminder",
-            "- Always turn **OFF** *USB Debugging* and *Developer Options* after finishing so **VNeID** and Vietnamese banking apps operate normally.",
+            "- Always turn **OFF** *USB Debugging* and *Developer Options* after finishing so banking, payment, and national digital-ID apps operate normally.",
             f"- Follow the manual OEM UI checklist in `{plan['oem_profile']}` for vendor-specific Autostart / background power switches.",
             "",
         ]

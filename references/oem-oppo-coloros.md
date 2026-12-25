@@ -5,10 +5,10 @@
 
 ## 1. ADB Prerequisites & Quirks
 
-- **Required extra toggle:** In *Cài đặt → Cài đặt bổ sung / Hệ thống → Tùy chọn nhà phát triển*, enable both (otherwise `pm grant` and `settings put` fail with `SecurityException`):
-  1. **Gỡ lỗi USB** (*USB Debugging*)
-  2. **Tắt giám sát quyền** (*Disable permission monitoring*)
-- **App Market reset trap:** Opening OPPO's built-in Chinese **App Market** (*Phần mềm cửa hàng*) and accepting updates/prompts can silently revert background permissions. Warn the user not to use Chinese App Market to update Google/global apps.
+- **Required extra toggle:** In *Settings → Additional settings / System → Developer options*, enable both (otherwise `pm grant` and `settings put` fail with `SecurityException`):
+  1. **USB Debugging**
+  2. **Disable permission monitoring**
+- **App Market reset trap:** Opening OPPO's built-in Chinese **App Market** and accepting updates/prompts can silently revert background permissions. Warn the user not to use Chinese App Market to update Google/global apps.
 
 ## 2. Red-Zone Denylist (Do not uninstall or disable — core system dependencies)
 
@@ -30,21 +30,24 @@
 
 ## 4. Mandatory Manual UI Checklist (ColorOS CN)
 
-1. **Bật Dịch vụ Google cơ bản:** *Cài đặt → Người dùng & tài khoản → Dịch vụ Google* → Bật.
-2. **Tắt tối ưu chế độ chờ ban đêm:** *Cài đặt → Pin → Cài đặt nâng cao / Tiết kiệm pin* → tắt **Tối ưu hóa chế độ chờ khi ngủ** (*Sleep standby optimization*).
-3. **Mở chạy nền cho nhóm app cốt lõi** (lưu ý ColorOS CN có **giới hạn số app Tự khởi động — thường 5 app** trên một số bản, hãy ưu tiên 5 app nhắn tin/ngân hàng quan trọng nhất + Google Play Services):
-   - *Cài đặt → Ứng dụng → Quản lý ứng dụng → [App] → Sử dụng pin* → bật **Cho phép hoạt động nền** (*Allow background activity*) và **Cho phép tự khởi chạy** (*Allow auto-launch*).
-   - Tắt **Tạm dừng hoạt động của ứng dụng nếu không sử dụng**.
-   - Khóa 3–5 app chính trong **Đa nhiệm** (chạm biểu tượng `⋮` trên thẻ app → **Khóa**).
-4. **Trình duyệt, Ví NFC, Kho app & Bàn phím:**
-   - *Cài đặt → Ứng dụng → Ứng dụng mặc định* → chọn Chrome/Cốc Cốc; *Kết nối & chia sẻ → NFC → Thanh toán không tiếp xúc* → chọn **Google Wallet**.
-   - Vào *Thông tin ứng dụng → App Market (`com.heytap.market` / `com.oppo.market`)* → xóa **Mở theo mặc định** và tắt **Tự động cập nhật** (kết hợp `--fix-play-links`).
-   - *Cài đặt → Cài đặt bổ sung / Hệ thống → Bàn phím & phương thức nhập* → tắt **Bàn phím an toàn cho mật khẩu** (*Secure keyboard*) để tránh chặn 1Password/Bitwarden/Gboard.
-   - Nếu lỗi font chữ tiếng Việt bôi đậm: *Chủ đề (Themes) / Hiển thị → Phông chữ* → đổi sang **Roboto**.
-5. **Quảng cáo, Telemetry, GPS & Pin:**
-   - *Cài đặt → Quyền riêng tư / Cài đặt bổ sung* → tắt **Chương trình cải thiện trải nghiệm**, **Đề xuất nội dung / Quảng cáo cá nhân hóa**, và tắt gợi ý trong *Trình quản lý tệp / Chủ đề / Nhạc*.
-   - Tắt **Mở rộng RAM** (*RAM Expansion*), để tần số quét **Tự động chọn**, bật **Sạc thông minh**. Nếu Maps lệch GPS trong phố, bật *Độ chính xác vị trí của Google* và chạy `--fix-gps`.
-6. **An toàn VNeID & Ngân hàng:** Rút cáp USB, tắt **Gỡ lỗi USB**, **Tắt giám sát quyền** (trả về mặc định nếu app ngân hàng yêu cầu) và tắt **Tùy chọn nhà phát triển**, sau đó khởi động lại máy.
+Present this checklist in the user's language:
+
+1. **Enable Basic Google Services:** *Settings → Users & accounts → Google* → **ON**.
+2. **Disable overnight sleep cutoff:** *Settings → Battery → More settings / Power saving* → turn **OFF** **Sleep standby optimization**.
+3. **Allow background running for core apps** (note: some ColorOS CN builds enforce a **5-app Auto-launch cap** in UI—prioritize Google Play Services + top 4 messaging/banking apps):
+   - *Settings → Apps → App management → [App] → Battery usage* → enable **Allow background activity** and **Allow auto-launch**.
+   - Turn **OFF** **Pause app activity if unused**.
+   - Lock 3–5 primary apps in **Recents** (tap `⋮` on the app card → **Lock**).
+   - *(If using **App Cloner** on `User 999`, mirror these toggles for the cloned apps).*
+4. **Default Browser, NFC Wallet, App Market, Keyboard & Font:**
+   - *Settings → Apps → Default apps* → choose Chrome/Firefox/Brave; *Connection & sharing → NFC → Contactless payment* → select **Google Wallet**.
+   - Open *App info → App Market (`com.heytap.market` / `com.oppo.market`)* → clear **Open by default** and disable **Auto-update** (combine with `--fix-play-links`).
+   - *Settings → Additional settings / System → Keyboard & input method* → turn **OFF** **Secure keyboard** so password managers (1Password/Bitwarden) and third-party keyboards (Gboard) work in password fields.
+   - If bold diacritics or non-CJK text misrender: *Themes / Display → Font* → switch to **Roboto** (or **Noto Sans**).
+5. **Ads, Telemetry, GPS & Battery Tweaks:**
+   - *Settings → Privacy / Additional settings* → disable **User Experience Program**, **Content recommendations / Personalized ads**, and recommendations inside *File Manager / Themes / Music*.
+   - Turn **OFF** **RAM Expansion**, keep refresh rate on **Auto-select**, and enable **Smart charging**. If Google Maps drifts in cities, enable *Google Location Accuracy* and run `--fix-gps`.
+6. **Banking & Digital-ID Safety Exit:** Unplug USB cable, turn **OFF** **USB Debugging**, restore **Disable permission monitoring** to default if banking apps require it, turn **OFF** **Developer Options**, then reboot once.
 
 ## 5. Honest Hard Limits (Report Upfront)
 

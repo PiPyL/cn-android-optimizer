@@ -4,25 +4,25 @@ description: "Diagnose and safely optimize Chinese domestic Android phones (vivo
 compatibility: "macOS, Linux, Windows; Python 3.9+ (stdlib only); Android Platform-Tools (adb) optional (falls back to UI-only checklists when no PC/cable is attached)."
 metadata:
   author: cn-android-optimizer
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # CN Android Optimizer
 
-Diagnose live state on Chinese domestic Android phones and apply reversible, user-space (`--user 0`) fixes without rooting, unlocking the bootloader, flashing ROMs, or breaking banking apps, VNeID, OTA updates, or NFC digital car keys.
+Diagnose live state on Chinese domestic Android phones used worldwide and apply reversible, user-space (`--user 0`) fixes without rooting, unlocking the bootloader, flashing ROMs, or breaking banking/digital-ID apps, OTA updates, or NFC digital car keys.
 
-Respond in the user's language (Vietnamese or English) and match exact OEM menu names. Resolve `<skill-dir>` from the directory containing this `SKILL.md` before invoking any script or reading references.
+Respond in the user's language (English, Vietnamese, Chinese, Spanish, Portuguese, Indonesian, Russian, Arabic, etc.) and match exact OEM menu names. Resolve `<skill-dir>` from the directory containing this `SKILL.md` before invoking any script or reading references.
 
 ## Activation Boundary & Safety Contract
 
-- **Use when:** A user wants to fix delayed/missed notifications, broken Gemini/Google Maps voice search, Android Auto setup issues, high idle battery drain, missing Vietnamese app locale, or CN ROM annoyances on a Chinese domestic Android phone.
+- **Use when:** A user wants to fix delayed/missed notifications, broken Gemini/Google Maps voice search, Android Auto setup issues, high idle battery drain, missing regional/non-Chinese app locale, or CN ROM annoyances on a Chinese domestic Android phone used internationally.
 - **Hand off / refuse:** Do not root, unlock bootloaders, flash partitions/ROMs, bypass licenses, or attempt fixes on **Huawei HarmonyOS NEXT** (non-AOSP). If `probe.py` reports `huawei_harmonyos_next`, stop immediately and explain why.
 - **Hard safety boundaries:**
   1. **User-space ADB only (`UID 2000`, `--user 0`):** Never modify protected secondary users (e.g. XSpace / Private Space `User 666`). Only note cloned-app users (`User 999`) for manual UI adjustment unless the user explicitly asks.
   2. **Zero destructive debloating by default:** Never uninstall or disable packages listed in `references/safety-redzone.json` (enforced programmatically across all OEM lists in `scripts/generate_plan.py`, covering launchers, Play Store, WebView, NFC/SE, and OEM core services). Optional reversible `--user 0` removal runs only when the user explicitly supplies `--debloat-pkgs`.
   3. **Probe before mutate:** Never guess service component names, package names, or OEM settings keys—always read live capabilities first.
   4. **Read-back verification:** Chinese OEMs sometimes silently ignore `settings put` writes. Always verify actual vs expected values; if unchanged, provide the exact manual UI step.
-  5. **VNeID & Banking exit gate:** Vietnamese banking apps and VNeID flag active USB Debugging / Developer Options. Always end with a clear instruction to unplug the cable and turn OFF USB Debugging and Developer Options.
+  5. **Banking & Digital-ID exit gate:** Banking apps, payment wallets, and national digital-ID apps (e.g. Singpass, VNeID, DigiLocker, EU/national eID) flag active USB Debugging / Developer Options. Always end with a clear instruction to unplug the cable and turn OFF USB Debugging and Developer Options.
 
 ## Workflow (5 Phases)
 
@@ -58,12 +58,12 @@ Load **only** the matched OEM reference (never load all OEM files at once) and `
 
 Present a concise audit table mapped to the **7 Universal CN Phone Modules** (activate only what the user's phone actually needs):
 1. **M1 — GMS & Play Links:** `gms_status` (`disabled_by_oem`/`missing_gms`) & CN store link hijacking (`--fix-play-links`).
-2. **M2 — Vietnamese Locale, Font & Keyboard:** `region_signals.system_locale`, MoreLocale 2 (`--grant-morelocale2`), Roboto bold font, Secure Keyboard off.
-3. **M3 — Notifications, Wearables & Cloned Apps:** Doze cap (`<= 18` apps, `google_fcm_core` → `banking_vn` → `messaging_core`), auto-protecting installed smartwatches & digital car keys (`wearables_and_car_companions`), plus OEM-specific cloned-app names (*Dual Apps* / *App Cloner* / *App Clone* / *App Twin*).
+2. **M2 — Locale, Font & Keyboard:** `region_signals.system_locale`, MoreLocale 2 (`--grant-morelocale2`), Roboto/Noto Sans diacritic font fix, Secure Keyboard off.
+3. **M3 — Notifications, Wearables & Cloned Apps:** Doze cap (`<= 18` apps, `google_fcm_core` → `banking_and_payments` → `messaging_core`; pass `--keep-apps` for local banks/eID apps outside the built-in list), auto-protecting installed smartwatches & digital car keys (`wearables_and_car_companions`), plus OEM-specific cloned-app names (*Dual Apps* / *App Cloner* / *App Clone* / *App Twin*).
 4. **M4 — Safe CN Debloat, Ads & Privacy:** Tier-1 `--debloat-safe` / `--debloat-pkgs` + telemetry/ad toggles.
 5. **M5 — GPS, VoLTE/5G & Region Checks:** `--fix-gps`, carrier VoLTE vs hardware bands, CN region-lock warnings.
 6. **M6 — Voice / Gemini & Android Auto (Opt-In):** `--fix-voice` / `--mode voice` (with honest OEM hard limits such as HyperOS CN lacking Android Auto system stub).
-7. **M7 — Data-Driven Battery & VNeID Exit Gate:** Top `battery.top_apps` drainers from `batterystats` + `security_exit` reminder.
+7. **M7 — Data-Driven Battery & Banking/eID Exit Gate:** Top `battery.top_apps` drainers from `batterystats` + `security_exit` reminder.
 
 Wait for explicit user confirmation before mutating the device.
 
@@ -110,13 +110,13 @@ python3 "<skill-dir>/scripts/sanitize_snapshot.py" --in "<file>" --out "<sanitiz
    - Before → After verification table.
    - Paths to `<backup-dir>/apply_optimization.sh`, `<backup-dir>/rollback.sh`, `<backup-dir>/run_plan.py`, and `<backup-dir>/apply.log`.
    - Exact OEM manual UI checklist (Autostart, Associated startup, High background power, Recents Lock, disabling "Pause app if unused").
-   - **Mandatory reminder:** Unplug USB cable, disable **USB Debugging** and **Developer Options** (for VNeID / banking apps), and reboot once before testing Android Auto or overnight notifications.
+   - **Mandatory reminder:** Unplug USB cable, disable **USB Debugging** and **Developer Options** (for banking and digital-ID apps), and reboot once before testing Android Auto or overnight notifications.
 
 ## Resources
 
 | Purpose | Path |
 |---|---|
-| Programmatic denylist, VN app categories, bucket policy & Doze cap | `references/safety-redzone.json` |
+| Programmatic denylist, global app categories, bucket policy & Doze cap | `references/safety-redzone.json` |
 | Declarative OEM probe keys, ADB prereqs, cloned-app names & verified tweaks | `references/oem-capabilities.json` |
 | OEM verification registry & freshness thresholds | `references/knowledge-index.json` |
 | Structured allowlist schema for community-researched actions | `references/action-schema.json` |
@@ -129,5 +129,5 @@ python3 "<skill-dir>/scripts/sanitize_snapshot.py" --in "<file>" --out "<sanitiz
 ## Definition of Done
 
 A run is complete only when all applicable evidence holds:
-- **ADB mode:** `probe.json` collected, Red-Zone check passed, `apply_optimization.sh`, `rollback.sh`, and `run_plan.py` generated (with `bash -n` on `.sh` when bash is available), read-back verification confirmed for every applied change, any OEM-rejected setting reported honestly with its UI fallback, and the VNeID/Banking USB-Debugging disable reminder delivered.
-- **No-PC UI mode:** Matched OEM profile loaded, honest hard limits stated, and the exact Vietnamese/English UI checklist delivered.
+- **ADB mode:** `probe.json` collected, Red-Zone check passed, `apply_optimization.sh`, `rollback.sh`, and `run_plan.py` generated (with `bash -n` on `.sh` when bash is available), read-back verification confirmed for every applied change, any OEM-rejected setting reported honestly with its UI fallback, and the Banking/Digital-ID USB-Debugging disable reminder delivered.
+- **No-PC UI mode:** Matched OEM profile loaded, honest hard limits stated, and the exact UI checklist in the user's language delivered.

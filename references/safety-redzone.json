@@ -78,7 +78,7 @@
       "com.hihonor.securityserver"
     ]
   },
-  "vn_app_categories": {
+  "app_categories": {
     "google_fcm_core": [
       "com.google.android.gms",
       "com.google.android.gsf"
@@ -90,18 +90,45 @@
       "com.google.android.tts"
     ],
     "messaging_core": [
-      "com.zing.zalo",
-      "com.facebook.orca",
+      "com.whatsapp",
+      "com.whatsapp.w4b",
       "org.telegram.messenger",
+      "org.thoughtcrime.securesms",
+      "com.facebook.orca",
       "com.google.android.gm",
-      "com.larksuite.suite",
+      "com.microsoft.office.outlook",
       "com.microsoft.teams",
       "com.slack",
+      "com.discord",
       "com.viber.voip",
+      "com.larksuite.suite",
       "jp.naver.line.android",
-      "com.whatsapp"
+      "com.kakao.talk",
+      "com.zing.zalo",
+      "com.tencent.mm"
     ],
-    "banking_vn": [
+    "banking_and_payments": [
+      "com.paypal.android.p2pmobile",
+      "com.revolut.revolut",
+      "com.transferwise.android",
+      "com.squareup.cash",
+      "com.venmo",
+      "com.chase.sig.android",
+      "com.infonow.bofa",
+      "com.wf.wellsfargomobile",
+      "com.citi.citimobile",
+      "uk.co.hsbc.hsbcukmobilebanking",
+      "com.barclays.android.barclaysmobilebanking",
+      "co.uk.getmondo",
+      "de.number26.android",
+      "com.nu.production",
+      "com.ing.mobile",
+      "com.dbs.sg.dbsmbanking",
+      "com.google.android.apps.nbu.paisa.user",
+      "com.phonepe.app",
+      "net.one97.paytm",
+      "id.dana",
+      "com.gcash.android",
       "com.VCB",
       "com.mbmobile",
       "vn.com.techcombank.bb.app",
@@ -124,15 +151,20 @@
       "com.huawei.health",
       "com.coros.coros",
       "com.heytap.health",
-      "com.vinfast.companion.app",
+      "com.fitbit.FitbitMobile",
       "com.teslamotors.tesla",
-      "com.byd.bydautolink"
+      "com.byd.bydautolink",
+      "com.vinfast.companion.app"
     ],
     "maps_and_car": [
       "com.google.android.apps.maps",
       "com.waze",
-      "vn.vietmap.live",
+      "com.ubercab",
+      "me.lyft.android",
+      "ee.mtakso.client",
       "com.grabtaxi.passenger",
+      "com.didiglobal.passenger",
+      "vn.vietmap.live",
       "com.gsm.customer",
       "com.be.app"
     ],
@@ -142,13 +174,27 @@
       "com.instagram.barcelona",
       "com.ss.android.ugc.trill",
       "com.zhiliaoapp.musically",
+      "com.twitter.android",
+      "com.reddit.frontpage",
+      "com.snapchat.android",
+      "com.amazon.mShop.android.shopping",
+      "com.alibaba.aliexpresshd",
+      "com.einnovation.temu",
+      "com.zzkko",
       "com.shopee.vn",
+      "com.shopee.id",
+      "com.shopee.ph",
+      "com.shopee.my",
+      "com.shopee.th",
+      "com.shopee.sg",
       "com.lazada.android",
       "vn.tiki.app.tikiandroid",
       "com.chotot.vn",
-      "com.twitter.android",
-      "com.coccoc.trinhduyet",
-      "com.android.chrome"
+      "com.android.chrome",
+      "org.mozilla.firefox",
+      "com.brave.browser",
+      "com.microsoft.emmx",
+      "com.coccoc.trinhduyet"
     ]
   },
   "bucket_policy": {
@@ -157,17 +203,35 @@
       "com.instagram.barcelona",
       "com.ss.android.ugc.trill",
       "com.zhiliaoapp.musically",
+      "com.twitter.android",
+      "com.reddit.frontpage",
+      "com.snapchat.android",
+      "com.amazon.mShop.android.shopping",
+      "com.alibaba.aliexpresshd",
+      "com.einnovation.temu",
+      "com.zzkko",
       "com.shopee.vn",
+      "com.shopee.id",
+      "com.shopee.ph",
+      "com.shopee.my",
+      "com.shopee.th",
+      "com.shopee.sg",
       "com.lazada.android",
       "vn.tiki.app.tikiandroid",
-      "com.chotot.vn",
-      "com.twitter.android"
+      "com.chotot.vn"
     ],
     "frequent": [
       "com.facebook.katana",
-      "com.coccoc.trinhduyet",
       "com.android.chrome",
+      "org.mozilla.firefox",
+      "com.brave.browser",
+      "com.microsoft.emmx",
+      "com.coccoc.trinhduyet",
+      "com.ubercab",
+      "me.lyft.android",
+      "ee.mtakso.client",
       "com.grabtaxi.passenger",
+      "com.didiglobal.passenger",
       "com.gsm.customer",
       "com.be.app"
     ]

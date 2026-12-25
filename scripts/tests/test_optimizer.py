@@ -52,7 +52,7 @@ def make_originos_probe_fixture() -> dict:
         "gms_status": "ready",
         "disabled_gms_packages": [],
         "adb_write_readiness": "ready",
-        "region_signals": {"system_locale": "vi-VN", "miui_region": "", "oplus_region": "", "hw_country": ""},
+        "region_signals": {"system_locale": "en-US", "miui_region": "", "oplus_region": "", "hw_country": ""},
         "security_exit": {"adb_enabled": "1", "development_settings_enabled": "1"},
         "installed_oem_stores": ["com.bbk.appstore"],
         "market_link_handler": "com.bbk.appstore/.MainActivity",
@@ -72,7 +72,7 @@ def make_originos_probe_fixture() -> dict:
             "preferred_google_recognition": "com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService",
             "recent_errors": ["SodaSpeechRecognizer: Error type: MICROPHONE_UNAVAILABLE Error code: 102"],
         },
-        "roles": {"ASSISTANT": "", "WALLET": "com.google.android.gms", "BROWSER": "com.coccoc.trinhduyet"},
+        "roles": {"ASSISTANT": "", "WALLET": "com.google.android.gms", "BROWSER": "com.android.chrome"},
         "settings": {
             "secure.assistant": "",
             "secure.voice_interaction_service": "null",
@@ -106,7 +106,7 @@ def make_originos_probe_fixture() -> dict:
                 "android.permission.BLUETOOTH_CONNECT": False,
                 "android.permission.ACCESS_BACKGROUND_LOCATION": False,
             },
-            "com.grabtaxi.passenger": {
+            "com.waze": {
                 "android.permission.ACCESS_BACKGROUND_LOCATION": False,
             },
         },
@@ -136,14 +136,14 @@ def make_originos_probe_fixture() -> dict:
         },
         "extra_car_permissions_user0": {
             "com.google.android.apps.maps": {"android.permission.ACCESS_BACKGROUND_LOCATION": False},
-            "com.grabtaxi.passenger": {"android.permission.ACCESS_BACKGROUND_LOCATION": False},
+            "com.waze": {"android.permission.ACCESS_BACKGROUND_LOCATION": False},
         },
         "doze_whitelist_user": [
             "com.google.android.gms",
             "com.google.android.gsf",
-            "com.zing.zalo",
-            "com.coccoc.trinhduyet",
-            "com.vinfast.companion.app",
+            "com.whatsapp",
+            "com.android.chrome",
+            "com.teslamotors.tesla",
         ],
         "installed_categories": {
             "google_fcm_core": ["com.google.android.gms", "com.google.android.gsf"],
@@ -153,25 +153,25 @@ def make_originos_probe_fixture() -> dict:
                 "com.google.android.projection.gearhead",
                 "com.google.android.tts",
             ],
-            "messaging_core": ["com.zing.zalo", "com.facebook.orca", "org.telegram.messenger", "com.google.android.gm"],
-            "banking_vn": ["com.mbmobile", "vn.com.techcombank.bb.app", "mobile.acb.com.vn"],
-            "wearables_and_car_companions": ["com.vinfast.companion.app"],
-            "maps_and_car": ["com.google.android.apps.maps", "com.waze", "com.grabtaxi.passenger"],
-            "heavy_background_trim": ["com.facebook.katana", "com.coccoc.trinhduyet", "com.shopee.vn"],
+            "messaging_core": ["com.whatsapp", "com.facebook.orca", "org.telegram.messenger", "com.google.android.gm"],
+            "banking_and_payments": ["com.revolut.revolut", "com.chase.sig.android", "com.paypal.android.p2pmobile"],
+            "wearables_and_car_companions": ["com.teslamotors.tesla"],
+            "maps_and_car": ["com.google.android.apps.maps", "com.waze", "com.ubercab"],
+            "heavy_background_trim": ["com.facebook.katana", "com.android.chrome", "com.amazon.mShop.android.shopping"],
         },
         "standby_buckets": {
-            "com.zing.zalo": 20,
-            "com.mbmobile": 30,
-            "com.coccoc.trinhduyet": 20,
-            "com.shopee.vn": 30,
+            "com.whatsapp": 20,
+            "com.revolut.revolut": 30,
+            "com.android.chrome": 20,
+            "com.amazon.mShop.android.shopping": 30,
             "com.facebook.katana": 20,
             "com.google.android.apps.maps": 20,
         },
         "appops_user0": {
-            "com.zing.zalo": {"RUN_IN_BACKGROUND": "default", "RUN_ANY_IN_BACKGROUND": "default", "WAKE_LOCK": "default"},
-            "com.mbmobile": {"RUN_IN_BACKGROUND": "ignore", "RUN_ANY_IN_BACKGROUND": "deny", "WAKE_LOCK": "foreground"},
-            "com.coccoc.trinhduyet": {"RUN_IN_BACKGROUND": "allow", "RUN_ANY_IN_BACKGROUND": "allow", "WAKE_LOCK": "allow"},
-            "com.shopee.vn": {"RUN_IN_BACKGROUND": "default", "RUN_ANY_IN_BACKGROUND": "default", "WAKE_LOCK": "default"},
+            "com.whatsapp": {"RUN_IN_BACKGROUND": "default", "RUN_ANY_IN_BACKGROUND": "default", "WAKE_LOCK": "default"},
+            "com.revolut.revolut": {"RUN_IN_BACKGROUND": "ignore", "RUN_ANY_IN_BACKGROUND": "deny", "WAKE_LOCK": "foreground"},
+            "com.android.chrome": {"RUN_IN_BACKGROUND": "allow", "RUN_ANY_IN_BACKGROUND": "allow", "WAKE_LOCK": "allow"},
+            "com.amazon.mShop.android.shopping": {"RUN_IN_BACKGROUND": "default", "RUN_ANY_IN_BACKGROUND": "default", "WAKE_LOCK": "default"},
         },
         "battery": {
             "screen_off": {"wakelock": "18.5 duration: 1h 20m"},
@@ -200,14 +200,14 @@ def make_coloros_probe_fixture() -> dict:
         }
     )
     fix["adb_write_readiness"] = "permission_monitoring_blocked"
-    fix["region_signals"] = {"system_locale": "vi-VN", "miui_region": "", "oplus_region": "CN", "hw_country": ""}
+    fix["region_signals"] = {"system_locale": "de-DE", "miui_region": "", "oplus_region": "CN", "hw_country": ""}
     fix["installed_oem_stores"] = ["com.heytap.market"]
     fix["debloat_candidates_installed"] = ["com.heytap.browser", "com.heytap.openid", "com.heytap.market"]
     fix["doze_whitelist_user"] = [
         "com.google.android.gms",
         "com.google.android.gsf",
         "com.garmin.android.apps.connectmobile",
-        "com.coccoc.trinhduyet",
+        "com.android.chrome",
     ]
     fix["installed_categories"]["wearables_and_car_companions"] = ["com.garmin.android.apps.connectmobile"]
     return fix
@@ -255,7 +255,7 @@ def make_magicos_probe_fixture() -> dict:
             "oem_status": "beta",
         }
     )
-    fix["region_signals"] = {"system_locale": "vi-VN", "miui_region": "", "oplus_region": "", "hw_country": "cn"}
+    fix["region_signals"] = {"system_locale": "es-ES", "miui_region": "", "oplus_region": "", "hw_country": "cn"}
     fix["installed_oem_stores"] = ["com.hihonor.appmarket"]
     fix["debloat_candidates_installed"] = ["com.hihonor.games", "com.hihonor.appmarket"]
     fix["doze_whitelist_user"] = ["com.google.android.gms", "com.google.android.gsf", "com.huawei.health"]
@@ -644,7 +644,7 @@ class TestProbeParsing(unittest.TestCase):
             "    UID u0a352: 27.3 bg: 68.2\n\n"
         )
         parsed = probe.parse_batterystats_top_uids(
-            sample, {10360: ["com.facebook.katana"], 10352: ["com.shopee.vn"]}
+            sample, {10360: ["com.facebook.katana"], 10352: ["com.amazon.mShop.android.shopping"]}
         )
         self.assertEqual(parsed["screen_off"]["wakelock"], "36.9 apps: 36.9 duration: 3h 30m")
         self.assertEqual(parsed["top_apps"][0]["packages"], ["com.facebook.katana"])
@@ -653,25 +653,25 @@ class TestProbeParsing(unittest.TestCase):
 
     def test_h2_parse_appops_block_supports_op_headers_and_uid_mode(self) -> None:
         raw = (
-            "PKG=com.mbmobile\n"
+            "PKG=com.revolut.revolut\n"
             "OP=RUN_IN_BACKGROUND\n"
             "RUN_IN_BACKGROUND: ignore\n"
             "OP=RUN_ANY_IN_BACKGROUND\n"
             "Uid mode: deny\n"
             "OP=WAKE_LOCK\n"
             "Uid mode: foreground\n"
-            "PKG=com.zing.zalo\n"
+            "PKG=com.whatsapp\n"
             "OP=RUN_IN_BACKGROUND\n"
             "No operations.\n"
             "OP=WAKE_LOCK\n"
             "WAKE_LOCK: allow; time=+1m\n"
         )
         parsed = probe.parse_appops_block(raw)
-        self.assertEqual(parsed["com.mbmobile"]["RUN_IN_BACKGROUND"], "ignore")
-        self.assertEqual(parsed["com.mbmobile"]["RUN_ANY_IN_BACKGROUND"], "deny")
-        self.assertEqual(parsed["com.mbmobile"]["WAKE_LOCK"], "foreground")
-        self.assertEqual(parsed["com.zing.zalo"]["RUN_IN_BACKGROUND"], "default")
-        self.assertEqual(parsed["com.zing.zalo"]["WAKE_LOCK"], "allow")
+        self.assertEqual(parsed["com.revolut.revolut"]["RUN_IN_BACKGROUND"], "ignore")
+        self.assertEqual(parsed["com.revolut.revolut"]["RUN_ANY_IN_BACKGROUND"], "deny")
+        self.assertEqual(parsed["com.revolut.revolut"]["WAKE_LOCK"], "foreground")
+        self.assertEqual(parsed["com.whatsapp"]["RUN_IN_BACKGROUND"], "default")
+        self.assertEqual(parsed["com.whatsapp"]["WAKE_LOCK"], "allow")
 
 
 class TestProbeLiveMocked(unittest.TestCase):
@@ -720,7 +720,7 @@ class TestProbeLiveMocked(unittest.TestCase):
             "ro.product.locale=zh-CN\n"
             "persist.security.adbinput=0\n"
             "gsm.network.type=NR_SA,LTE\n"
-            "gsm.operator.alpha=Viettel\n"
+            "gsm.operator.alpha=T-Mobile\n"
             "___USERS___\n"
             "UserInfo{0:Owner:4c13} running\n"
             "___PKGS_U0___\n"
@@ -840,7 +840,7 @@ class TestMultiOemAndSafetyPolicies(unittest.TestCase):
         for pkg in must_block:
             self.assertTrue(generate_plan.is_redzone_package(pkg, "generic_aosp", rz), pkg)
         self.assertFalse(generate_plan.is_redzone_package("com.android.phonebook", "generic_aosp", rz))
-        self.assertFalse(generate_plan.is_redzone_package("com.shopee.vn", "xiaomi_hyperos", rz))
+        self.assertFalse(generate_plan.is_redzone_package("com.amazon.mShop.android.shopping", "xiaomi_hyperos", rz))
 
         fix = make_originos_probe_fixture()
         with self.assertRaises(ValueError):
@@ -916,7 +916,20 @@ class TestMultiOemAndSafetyPolicies(unittest.TestCase):
 
     def test_data_driven_batterystats_advisories_and_universal_categories(self) -> None:
         rz = generate_plan.load_redzone()
-        cats = rz["vn_app_categories"]
+        self.assertIn("app_categories", rz)
+        self.assertNotIn("vn_app_categories", rz)
+        cats = rz["app_categories"]
+        self.assertIn("banking_and_payments", cats)
+        self.assertNotIn("banking_vn", cats)
+        self.assertTrue(
+            {
+                "com.revolut.revolut",
+                "com.paypal.android.p2pmobile",
+                "com.chase.sig.android",
+                "com.dbs.sg.dbsmbanking",
+                "com.mbmobile",
+            }.issubset(set(cats["banking_and_payments"]))
+        )
         self.assertIn("wearables_and_car_companions", cats)
         self.assertNotIn("car_key_companion", cats)
         self.assertTrue(
@@ -924,6 +937,15 @@ class TestMultiOemAndSafetyPolicies(unittest.TestCase):
                 set(cats["wearables_and_car_companions"])
             )
         )
+
+        # Invariant: zero overlap between Red-Zone, safe_debloat_candidates, and app_categories (except gms/gsf in fcm)
+        trim_universe = set(cats["maps_and_car"]) | set(cats["heavy_background_trim"])
+        for bucket_group in ("rare", "frequent"):
+            for pkg in rz["bucket_policy"][bucket_group]:
+                self.assertIn(pkg, trim_universe, f"bucket_policy.{bucket_group} package missing from trim universe: {pkg}")
+        all_debloat = {p for plist in rz["safe_debloat_candidates"].values() for p in plist}
+        all_cat_pkgs = {p for plist in cats.values() for p in plist}
+        self.assertEqual(all_debloat & all_cat_pkgs, set())
 
         fix = make_coloros_probe_fixture()
         plan = generate_plan.build_plan(fix, mode="balanced")
@@ -936,7 +958,7 @@ class TestMultiOemAndSafetyPolicies(unittest.TestCase):
     def test_m2_banking_priority_and_no_voice_apps_in_doze(self) -> None:
         rz = generate_plan.load_redzone()
         fix = make_coloros_probe_fixture()
-        fix["installed_categories"]["banking_vn"] = [f"vn.bank.app{i}" for i in range(10)]
+        fix["installed_categories"]["banking_and_payments"] = [f"com.globalbank.app{i}" for i in range(10)]
         fix["installed_categories"]["messaging_core"] = [f"com.chat.app{i}" for i in range(12)]
         selected, warns = generate_plan.select_doze_core_apps(fix, rz, allow_large_whitelist=False)
 
@@ -944,7 +966,7 @@ class TestMultiOemAndSafetyPolicies(unittest.TestCase):
         self.assertTrue(any("capped" in w for w in warns))
         self.assertEqual(selected[:2], ["com.google.android.gms", "com.google.android.gsf"])
         for i in range(10):
-            self.assertIn(f"vn.bank.app{i}", selected)
+            self.assertIn(f"com.globalbank.app{i}", selected)
         for voice_pkg in (
             "com.google.android.googlequicksearchbox",
             "com.google.android.apps.bard",
@@ -952,6 +974,14 @@ class TestMultiOemAndSafetyPolicies(unittest.TestCase):
             "com.google.android.tts",
         ):
             self.assertNotIn(voice_pkg, selected)
+
+        # Backward compatibility: legacy v2.0 probe.json using banking_vn still works
+        legacy_fix = make_coloros_probe_fixture()
+        legacy_fix["installed_categories"].pop("banking_and_payments", None)
+        legacy_fix["installed_categories"]["banking_vn"] = ["com.legacybank.app1", "com.legacybank.app2"]
+        legacy_sel, _ = generate_plan.select_doze_core_apps(legacy_fix, rz, allow_large_whitelist=False)
+        self.assertIn("com.legacybank.app1", legacy_sel)
+        self.assertIn("com.legacybank.app2", legacy_sel)
 
     def test_privacy_personal_assistant_perms_opt_in_and_shell_injection(self) -> None:
         fix = make_originos_probe_fixture()
@@ -1108,7 +1138,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             self.assertNotIn("[MISMATCH]", res_apply.stdout)
             self.assertIn("[OK] dumpsys voiceinteraction active", res_apply.stdout)
             self.assertIn("[OK] perm com.google.android.tts android.permission.RECORD_AUDIO", res_apply.stdout)
-            self.assertIn("[OK] bucket com.mbmobile = 5", res_apply.stdout)
+            self.assertIn("[OK] bucket com.revolut.revolut = 5", res_apply.stdout)
             self.assertIn("[OK] debloated com.example.cnbloat", res_apply.stdout)
             self.assertIn("=== SUMMARY:", (out_dir / "apply.log").read_text(encoding="utf-8"))
 
@@ -1124,7 +1154,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             self.assertEqual(res_rb.returncode, 0, res_rb.stderr + res_rb.stdout)
             restored = json.loads(state_path.read_text(encoding="utf-8"))
             self.assertEqual(restored["settings"], init_state["settings"])
-            self.assertEqual(restored["appops"]["com.mbmobile"], init_state["appops"]["com.mbmobile"])
+            self.assertEqual(restored["appops"]["com.revolut.revolut"], init_state["appops"]["com.revolut.revolut"])
             self.assertIn("com.example.cnbloat", restored["packages"])
 
             # Offline guard must fail rollback non-zero
@@ -1184,7 +1214,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             )
             self.assertIn("com.miui.analytics", restored["packages"])
 
-            # Simulate OEM silently rejecting a setting -> exit code 3 + VNeID reminder
+            # Simulate OEM silently rejecting a setting -> exit code 3 + Banking/Digital-ID reminder
             env_rej = env.copy()
             env_rej["FAKE_ADB_REJECT_SETTING"] = "global.wifi_scan_always_enabled"
             res_rej = subprocess.run(
@@ -1192,7 +1222,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             )
             self.assertEqual(res_rej.returncode, 3, res_rej.stdout)
             self.assertIn("[MISMATCH] global.wifi_scan_always_enabled", res_rej.stdout)
-            self.assertIn("VNeID", res_rej.stdout)
+            self.assertIn("Banking/Digital-ID", res_rej.stdout)
 
     def test_v14_extra_actions_e2e_bash_python_rollback_and_export_contribution(self) -> None:
         fix = make_coloros_probe_fixture()
@@ -1466,17 +1496,18 @@ class TestSanitizeSnapshot(unittest.TestCase):
     def test_json_aware_redaction_preserves_valid_json_users_and_banking(self) -> None:
         jwt_tok = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
         payload = {
-            "device": {"serial": "SN987654321", "model": "PJZ110"},
+            "probed_at": "2026-12-25T22:05:50+07:00",
+            "device": {"serial": "SN987654321", "model": "PJZ110", "build_display": "PJZ110_16.0.0.400"},
             "users": [
                 {"id": 0, "name": "Owner", "running": True},
-                {"id": 666, "name": "Nguyen Van Private", "running": True},
+                {"id": 666, "name": "Alex Private", "running": True},
             ],
-            "installed_categories": {"banking_vn": ["com.mbmobile", "com.VCB"]},
-            "standby_buckets": {"com.mbmobile": 20, "com.VCB": 30, "com.zing.zalo": 10},
+            "installed_categories": {"banking_and_payments": ["com.revolut.revolut", "com.chase.sig.android", "com.mbmobile"]},
+            "standby_buckets": {"com.revolut.revolut": 20, "com.mbmobile": 30, "com.whatsapp": 10},
             "token": "topsecretvalue",
             "imei1": "356938035643809",
             "email": "user.test@example.com",
-            "phone": "0912 345 678",
+            "phone": "+1 (415) 555-0199",
             "nested": {
                 "log_lines": [
                     'token=abc\\"foo',
@@ -1486,17 +1517,34 @@ class TestSanitizeSnapshot(unittest.TestCase):
                     "[ro.boot.serialno]: [SN987654321]",
                     "Device: SN987654321",
                     "UserInfo{999:MySecretClone:2000} running",
-                    "call 0912-345-678 or MYCUSTOMSECRET",
+                    "call +1 (415) 555-0199 or +44 7911 123456 or +84 912 345 678 or 0912-345-678 or MYCUSTOMSECRET",
+                    "cmd: dumpsys deviceidle whitelist +com.whatsapp",
                 ]
             },
         }
         cleaned = sanitize_snapshot.sanitize_content(json.dumps(payload, indent=2), redact_serial=True, extra_secrets=["MYCUSTOMSECRET"])
         parsed = json.loads(cleaned)
+        self.assertEqual(parsed["probed_at"], "2026-12-25T22:05:50+07:00")
+        self.assertEqual(parsed["device"]["build_display"], "PJZ110_16.0.0.400")
         self.assertEqual(parsed["device"]["serial"], "[REDACTED_SERIAL]")
         self.assertEqual(parsed["users"][0]["name"], "Owner")
         self.assertEqual(parsed["users"][1]["name"], "[REDACTED_USER]")
         self.assertEqual(len(parsed["standby_buckets"]), 3)
-        for leak in ("SN987654321", "Nguyen Van Private", "MySecretClone", "com.mbmobile", "com.VCB", jwt_tok, "MYCUSTOMSECRET"):
+        self.assertIn("dumpsys deviceidle whitelist +com.whatsapp", cleaned)
+        for leak in (
+            "SN987654321",
+            "Alex Private",
+            "MySecretClone",
+            "com.revolut.revolut",
+            "com.chase.sig.android",
+            "com.mbmobile",
+            "+1 (415) 555-0199",
+            "+44 7911 123456",
+            "+84 912 345 678",
+            "0912-345-678",
+            jwt_tok,
+            "MYCUSTOMSECRET",
+        ):
             self.assertNotIn(leak, cleaned)
 
     def test_cli_writes_lf_and_keep_banking_flag(self) -> None:
@@ -1504,7 +1552,7 @@ class TestSanitizeSnapshot(unittest.TestCase):
             td = Path(td_str)
             src = td / "in.json"
             dst = td / "out.json"
-            src.write_text(json.dumps({"serial": "ABC1234567", "pkg": "com.mbmobile", "note": "secret=CUSTOMKEY99"}), encoding="utf-8")
+            src.write_text(json.dumps({"serial": "ABC1234567", "pkg": "com.revolut.revolut", "note": "secret=CUSTOMKEY99"}), encoding="utf-8")
             self.assertEqual(
                 sanitize_snapshot.main(["--in", str(src), "--out", str(dst), "--redact-serial", "--keep-banking", "--secret", "CUSTOMKEY99"]),
                 0,
@@ -1513,7 +1561,7 @@ class TestSanitizeSnapshot(unittest.TestCase):
             self.assertNotIn(b"\r\n", raw_bytes)
             parsed = json.loads(raw_bytes.decode("utf-8"))
             self.assertEqual(parsed["serial"], "[REDACTED_SERIAL]")
-            self.assertEqual(parsed["pkg"], "com.mbmobile")
+            self.assertEqual(parsed["pkg"], "com.revolut.revolut")
 
 
 if __name__ == "__main__":

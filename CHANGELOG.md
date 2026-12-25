@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 — 2026-12-25
+
+- **Global multi-region refactor (`SKILL.md`, `README.md`, `references/*`, `scripts/*`):** Repositioned `cn-android-optimizer` for worldwide Chinese ROM users across North America, Europe, UK, APAC/Southeast Asia, India, LATAM, and the Middle East, with dynamic response in the user's language and global Banking & Digital-ID exit guidance (Singpass, VNeID, DigiLocker, EU/national eID, mobile banking).
+- **Global `app_categories` & `banking_and_payments` schema (`safety-redzone.json`):** Renamed `vn_app_categories` → `app_categories` and `banking_vn` → `banking_and_payments` (keeping backward-compatible fallback for v2.0 `probe.json` files), expanding built-in coverage for global messaging (WhatsApp, Signal, Telegram, Slack, Teams, Discord, Outlook, LINE, KakaoTalk, Zalo), banking/wallets (PayPal, Revolut, Wise, Cash App, Venmo, Chase, BofA, HSBC, Monzo, N26, Nubank, ING, DBS, GPay/PhonePe/Paytm, DANA, GCash, plus VN banks), wearables (Fitbit added), navigation/ride-hailing (Waze, Uber, Lyft, Bolt, Grab, DiDi), and browsers/shopping (Firefox, Brave, Edge, Amazon, AliExpress, Temu, SHEIN, Shopee regional).
+- **Canonical English OEM profiles:** Standardized all 5 `references/oem-*.md` checklists to concise canonical English so any global agent translates menus accurately into the user's language; replaced `vietnamese_font` with `diacritics_font` in `knowledge-index.json`.
+- **Global E.164 phone redaction (`sanitize_snapshot.py`):** Added international E.164 phone redaction alongside local mobile numbers and global banking package redaction without corrupting ISO timestamps or build IDs.
+- **Cross-platform Windows ADB shim fix:** Resolves `adb` via `shutil.which("adb")` in `probe.py` and generated `run_plan.py` so `.cmd`/`.bat` shims (Scoop/Chocolatey/CI) work natively on Windows.
+
 ## 2.0.0 — 2026-12-25
 
 - **Declarative multi-OEM architecture (`references/oem-capabilities.json`):** Removed hardcoded OEM-specific branches from `probe.py` and `generate_plan.py`; every OEM declares its probe properties, verified tweaks, ADB write prerequisites, and cloned-app feature name (*Dual Apps*, *App Cloner*, *App Clone*, *App Twin*) in one data file.

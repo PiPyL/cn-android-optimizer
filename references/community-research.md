@@ -30,13 +30,13 @@ Rank evidence from highest to lowest trust and prefer posts published within the
 1. **Official OEM changelogs / developer forums** (vivo/OriginOS, OPPO/ColorOS, Xiaomi/HyperOS, HONOR/MagicOS)
 2. **XDA Developers & audited GitHub repositories** (Universal Android Debloater NG, Shizuku, Pixel IMS)
 3. **Coolapk (酷安) & Reddit** (`r/Android`, `r/Xiaomi`, `r/Vivo`, `r/OnePlus`)
-4. **Vietnamese user communities** (Tinh tế, VOZ)
+4. **Regional enthusiast communities** (4PDA, Tinh tế, VOZ, HtcMania, Dealabs, local Android forums matching the user's language)
 
 Query templates (substitute values from `sanitized_query_context`):
 
 - **English:** `"<brand> <model>" OR "<os_family>" Android <android_release> <symptom> ADB fix OR settings`
 - **Chinese (酷安 / CN forums):** `<brand> <model> <symptom_zh> 后台推送 OR 通知延迟 OR 定位 OR 设置`
-- **Vietnamese:** `<brand> <model> nội địa Trung Quốc <symptom_vi> sửa lỗi thông báo OR GPS OR giọng nói`
+- **User's local language (optional):** `<brand> <model> <cn_rom_term_local> <symptom_local> fix OR settings` (e.g. Spanish, Portuguese, Russian, Indonesian, Vietnamese)
 
 ## 5. Validation, User Approval & Local Cache
 
