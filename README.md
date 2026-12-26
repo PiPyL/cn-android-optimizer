@@ -1,4 +1,4 @@
-# CN Android Optimizer 3.0.0
+# CN Android Optimizer 3.0.1
 
 Help owners of imported Android phones diagnose a specific problem using a phone-only checklist or a read-only ADB probe. Covers OriginOS, ColorOS, HyperOS, MagicOS and a conservative AOSP fallback. Menu paths and permissions vary by build. HarmonyOS NEXT is unsupported.
 
@@ -25,6 +25,27 @@ npx skills add PiPyL/cn-android-optimizer -g
 See [references/install-across-agents.md](references/install-across-agents.md) for direct `git clone` commands on macOS, Linux, and Windows PowerShell.
 
 > **Important if you download a ZIP from GitHub:** GitHub names the extracted folder `cn-android-optimizer-main/`. Rename it to **`cn-android-optimizer`** (so `SKILL.md` sits directly inside `cn-android-optimizer/SKILL.md`), otherwise some AI agents will silently skip loading it.
+
+<details>
+<summary><strong>For AI Agents: Auto-Install Recipe</strong> (when a user pastes this repo link)</summary>
+
+When a user gives you `https://github.com/PiPyL/cn-android-optimizer` and asks to install this skill:
+
+1. **Preferred (auto-detects installed agents):** Run `npx skills add PiPyL/cn-android-optimizer -g` if `npx` is available.
+2. **Direct fallback (shallow clone as `cn-android-optimizer`, never `cn-android-optimizer-main`; use `$HOME` on macOS/Linux or `$env:USERPROFILE` on Windows PowerShell, never a quoted `~`):**
+   - Antigravity: `$HOME/.gemini/config/skills/cn-android-optimizer`
+   - Claude Code: `$HOME/.claude/skills/cn-android-optimizer`
+   - OpenAI Codex CLI: `$HOME/.codex/skills/cn-android-optimizer`
+   - OpenCode: `$HOME/.config/opencode/skills/cn-android-optimizer`
+   - Cursor: `$HOME/.cursor/skills/cn-android-optimizer`
+   - Gemini CLI: `$HOME/.gemini/skills/cn-android-optimizer`
+   - Universal path: `$HOME/.agents/skills/cn-android-optimizer`
+   ```bash
+   git clone --depth 1 https://github.com/PiPyL/cn-android-optimizer.git "$HOME/<agent-skills-subpath>/cn-android-optimizer"
+   ```
+3. **Verify & greet:** Confirm `<target>/SKILL.md` exists, greet the user in their language without jargon, ask their phone model and symptom, and handle computer setup (`Python 3.9+` / `adb`) automatically after one confirmation if they choose USB mode (or switch to phone-only help).
+
+</details>
 
 ---
 

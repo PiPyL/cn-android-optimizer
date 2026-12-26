@@ -11,6 +11,7 @@ Choose only relevant steps. For phone-only help, skip USB prerequisites and scri
 
 ## 1. ADB Prerequisites & Quirks
 
+- **Unlock Developer options:** *Settings → About device → Version* (*设置 → 关于本机 → 版本信息*) → tap **Version number** (*版本号*) 7 times.
 - **Required extra toggle:** In *Settings → Additional settings / System → Developer options*, enable both (otherwise `pm grant` and `settings put` fail with `SecurityException`):
   1. **USB Debugging**
   2. **Disable permission monitoring**

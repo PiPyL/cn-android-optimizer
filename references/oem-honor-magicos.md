@@ -11,7 +11,7 @@ Choose only relevant steps. For phone-only help, skip USB prerequisites and scri
 
 ## 1. ADB Prerequisites & Quirks
 
-- Enable Developer Options (*Settings → About phone → tap Build number 7 times*), then enable **USB debugging** (*Settings → System & updates → Developer options*).
+- Enable Developer Options (*Settings → About phone* / *设置 → 关于手机* → tap **Build number** / *版本号* 7 times), then enable **USB debugging** (*Settings → System & updates → Developer options* / *设置 → 系统和更新 → 开发人员选项*).
 - Also enable **Allow ADB debugging in charging only mode** if the connection drops when switching USB mode.
 - MagicOS CN includes a native **Google Play Services** toggle in Settings, making GMS setup cleaner than older Huawei phones.
 

@@ -11,6 +11,7 @@ Choose only relevant steps. For phone-only help, skip USB prerequisites and scri
 
 ## 1. ADB Prerequisites & Quirks
 
+- **Unlock Developer options:** *Settings → About phone → Version information* (*设置 → 关于手机 → 版本信息*) → tap **Software version** (*软件版本号*) 7 times.
 - Only **USB Debugging** is required in *Settings → System management → Developer options*. OriginOS does **not** have Xiaomi's separate "USB Debugging (Security settings)" toggle.
 - **Multi-user trap:** OriginOS commonly runs `User 0` (Owner), `User 666` (XSpace / Private Space), and `User 999` (App Clone). Scope app commands to user 0. Global settings and Doze can cross profiles.
 - **Silent write ignore:** Always read back `settings get` after `settings put` to verify persistence.
@@ -67,4 +68,3 @@ ADB cannot control vivo's proprietary `iManager` background policies. Present th
 
 - Verify support on this build and test each requested feature separately. A system package alone does not establish working car projection.
 - Check current power-button shortcuts and wallet support separately. Leave NFC and wallet roles unchanged.
-- Verify support on this build and test each requested feature separately. A system package alone does not establish working car projection.

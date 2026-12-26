@@ -1039,6 +1039,12 @@ class TestMultiOemAndSafetyPolicies(unittest.TestCase):
         self.assertFalse(plan["play_links"]["enabled"])
         self.assertTrue(any("GMS disabled by OEM" in w for w in plan["warnings"]))
 
+        fix_missing = make_hyperos_probe_fixture()
+        fix_missing["gms_status"] = "missing_gms"
+        plan_missing = generate_plan.build_plan(fix_missing, mode="balanced")
+        self.assertTrue(any("Google services setup" in w for w in plan_missing["warnings"]))
+        self.assertFalse(any("Phase 0" in w for w in plan_missing["warnings"]))
+
     def test_fix_gps_keeps_wifi_scan_enables_agps_grants_maps_and_protects_maps(self) -> None:
         fix = make_magicos_probe_fixture()
         fix["settings"]["global.wifi_scan_always_enabled"] = "0"

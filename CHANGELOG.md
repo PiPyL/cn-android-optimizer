@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.0.1 — 2026-12-26
+
+### Added
+- **AI-first non-technical onboarding (`SKILL.md`):** Added explicit instructions for agents to communicate in plain language, automatically precheck `Python 3.9+` and `adb`, offer single-confirmation per-package installation (`brew` / `winget` / `apt`), and map `probe.py` connection errors (`ADB_NOT_FOUND`, `NO_DEVICE`, `DEVICE_NOT_READY` for both `unauthorized` and `offline`, `DEVICE_NO_PERMISSIONS`) to minimal physical/phone-screen steps without weakening OEM write-security toggles during read-only diagnosis.
+- **Auto-Install Recipe (`README.md`):** Restored the collapsible `For AI Agents: Auto-Install Recipe` block with `$HOME` / `$env:USERPROFILE` skill paths so agents pasting the repo link install cleanly without creating literal `./~` folders.
+- **OEM Developer options unlock guides (`references/oem-*.md`):** Added exact 7-tap Developer options unlock paths with Chinese search labels across vivo/OriginOS, OPPO/ColorOS, Xiaomi/HyperOS, HONOR/MagicOS, and Generic AOSP.
+
+### Changed
+- **Setup terminology sync (`references/install-across-agents.md`, `scripts/generate_plan.py`, `scripts/tests/test_optimizer.py`):** Replaced stale `Phase 0` references with Section 2 / Google services setup wording, aligned Windows runner examples to `py -3 <work-dir>\session-01\run_plan.py`, and added unit test assertions for `missing_gms` warnings.
+
+### Fixed
+- Removed duplicate hard-limit line in `references/oem-vivo-originos.md`, fixed trailing punctuation typo in `references/oem-xiaomi-hyperos.md`, and corrected checklist ordering and item count (`5` → `6`) in `references/oem-generic-aosp.md`.
+
 ## 3.0.0
 
 - Both entry points now require Python 3.9+. Use a new probe and session directory. Apply, verify and rollback check the original device, build, shell and profile. Rollback uses a live journal and can fail on drift.

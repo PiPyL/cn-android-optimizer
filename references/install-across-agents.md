@@ -98,12 +98,12 @@ If you use **Code → Download ZIP** on GitHub instead of `npx` or `git clone`:
 
 - **No-PC UI Mode:** Needs nothing installed on a computer—your AI guides you through the exact Settings toggles on your phone.
 - **USB / Wireless ADB Mode:**
-  - **Python 3.9+** (`python3` on macOS/Linux; `python` on Windows).
-  - **Android Platform-Tools (`adb`)** — your AI can offer to install this for you during Phase 0, or install manually:
+  - **Python 3.9+** (`python3` on macOS/Linux; `py -3` on Windows) — your AI can check and offer to install this for you during setup (`brew install python` on macOS, `winget install Python.Python.3.12` on Windows, `sudo apt install python3` on Ubuntu/Debian).
+  - **Android Platform-Tools (`adb`)** — your AI can check and offer to install this for you during setup (Section 2 of `SKILL.md`), or install manually:
     - **macOS:** `brew install android-platform-tools`
     - **Windows (winget):** `winget install Google.PlatformTools`
     - **Ubuntu/Debian:** `sudo apt install android-tools-adb`
-  - **Execution on Windows:** Use the generated Python runner `python <backup-dir>\run_plan.py apply` (and `rollback`) natively in PowerShell/CMD—no Git Bash or WSL required. On macOS/Linux (or Git Bash/WSL), either `./apply_optimization.sh` or `python3 run_plan.py apply` works.
+  - **Execution on Windows:** Use the generated Python runner `py -3 <work-dir>\session-01\run_plan.py apply` (and `verify` / `rollback`) natively in PowerShell/CMD—no Git Bash or WSL required. On macOS/Linux (or Git Bash/WSL), either `./apply_optimization.sh` or `python3 <work-dir>/session-01/run_plan.py apply` works.
 
 ## After an OTA
 

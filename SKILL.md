@@ -4,12 +4,12 @@ description: "Diagnose and safely optimize imported Chinese domestic Android pho
 compatibility: "macOS, Linux, Windows; Python 3.9+ (stdlib only); Android Platform-Tools (adb) optional (falls back to UI-only checklists when no PC/cable is attached)."
 metadata:
   author: cn-android-optimizer
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 
 # CN Android Optimizer
 
-Reply in the owner's language. Resolve <skill-dir> from this file. Keep all probes, plans and logs in a new private <work-dir> outside the skill. Read [the symptom guide](references/aosp-playbooks.md) and only the matching OEM profile. For Vietnamese owners use its Vietnamese examples.
+Reply in the owner's language. Use plain non-technical language unless the owner asks for technical details. Run computer-side checks, approved tool installs, probes, planning, and session scripts yourself instead of asking a non-technical owner to type commands; ask the owner to step in only for physical actions, phone-screen prompts, permissions, or security confirmations. Resolve <skill-dir> from this file. Keep all probes, plans and logs in a new private <work-dir> outside the skill. Read [the symptom guide](references/aosp-playbooks.md) and only the matching OEM profile. For Vietnamese owners use its Vietnamese examples.
 
 ## Start from one observable problem
 
@@ -30,6 +30,13 @@ Give at most three relevant steps at a time. Record the original toggle, the und
 ## 2. Read-only diagnosis and setup
 
 Use official Android Platform-Tools and Python 3.9+ standard library. On Windows replace python3 with py -3. If the owner wants USB support, explain debugging trust and use a trusted computer. Resolve multiple devices with --serial. Never accept an unexpected authorization prompt.
+
+- **Automatic host setup (AI-handled):** Check `python3 --version` (`py -3 --version` on Windows) for Python 3.9+ and `adb version` before running `probe.py`. If either is missing and the owner wants USB mode, ask once for confirmation, then install only the missing official package(s) (`brew install python` / `brew install android-platform-tools` on macOS; separate `winget install Python.Python.3.12` / `winget install Google.PlatformTools` commands on Windows, refreshing `PATH` or opening a new shell afterward; `sudo apt install python3` / `sudo apt install android-tools-adb` on Debian/Ubuntu) — or switch immediately to section 1 (phone-only help) if the owner prefers installing nothing or the OS blocks installation.
+- **Connection troubleshooting (minimal owner actions):**
+  - `ADB_NOT_FOUND`: offer the automatic `adb` install above or switch to section 1 (phone-only help).
+  - `NO_DEVICE`: guide only physical/phone-screen steps — confirm a data-capable USB cable (not charge-only) and *File transfer (MTP)* if prompted, unlock **Developer options** and turn on standard **USB debugging** using the matched OEM profile's exact path (do not weaken OEM write-security toggles during read-only diagnosis), and check Windows OEM USB drivers if still unseen.
+  - `DEVICE_NOT_READY`: for `unauthorized`, ask the owner to unlock the phone screen and tap **Allow** on the computer-trust dialog (never accept unexpected prompts); for `offline`, have them replug the USB cable or toggle **USB debugging** off/on while you run `adb kill-server` and probe again.
+  - `DEVICE_NO_PERMISSIONS` (Linux): guide configuring `udev` rules and replugging, or switch to section 1 (phone-only help).
 
 ~~~bash
 python3 "<skill-dir>/scripts/probe.py" --redact-serial --out "<work-dir>/probe.json"

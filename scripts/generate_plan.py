@@ -191,7 +191,7 @@ def build_plan(
         )
     elif gms_status in {"missing_gms", "gms_only_no_playstore"}:
         warnings.append(
-            f"GMS bootstrap incomplete (gms_status={gms_status}). Complete Phase 0 "
+            f"GMS bootstrap incomplete (gms_status={gms_status}). Complete Google services setup "
             "(enable Basic Google Services and install Google Play Store) for Google-dependent features."
         )
 
