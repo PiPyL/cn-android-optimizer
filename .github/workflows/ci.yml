@@ -1,42 +1,64 @@
 name: CI
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Note: if branch protection required checks are enabled later, replace top-level
+# paths with a path-filter job so website-only PRs do not block on skipped checks.
 on:
   push:
     branches: [main]
+    paths:
+      - "scripts/**"
+      - "references/**"
+      - "SKILL.md"
+      - "README.md"
+      - "CHANGELOG.md"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "scripts/**"
+      - "references/**"
+      - "SKILL.md"
+      - "README.md"
+      - "CHANGELOG.md"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
 
 jobs:
   test:
     name: Tests (${{ matrix.os }} / Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.10", "3.12"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.12"
+            run-hygiene: true
+          - os: ubuntu-latest
+            python-version: "3.10"
+            run-hygiene: false
+          - os: windows-latest
+            python-version: "3.12"
+            run-hygiene: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Run unit, security & stateful fake-ADB tests
-        run: python -B -m unittest discover -s scripts/tests -v
-
-  policy-and-hygiene:
-    name: Policy, JSON & Markdown Hygiene
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Validate JSON contracts, Red-Zone invariants, Markdown line cap & LF endings
+      - name: Validate JSON syntax, Markdown line cap & LF endings
+        if: ${{ matrix.run-hygiene }}
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          import sys
 
           root = Path(".")
           for jp in sorted((root / "references").glob("*.json")):
@@ -53,3 +75,5 @@ jobs:
               assert b"\r\n" not in raw, f"CRLF detected in {py}"
               print(f"[OK] LF endings: {py}")
           PY
+      - name: Run unit, security & stateful fake-ADB tests
+        run: python -B -m unittest discover -s scripts/tests -v
