@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0
+
+- Both entry points now require Python 3.9+. Use a new probe and session directory. Apply, verify and rollback check the original device, build, shell and profile. Rollback uses a live journal and can fail on drift.
+- Focused plans replace the broad default. App targeting, Maps microphone, scan reduction and battery trimming are separate choices. OEM store removal is blocked. Automatic removal requires prior recovery evidence.
+- Community changes require matching measured state and ROM. Contributions use scoped read-back evidence. See SKILL.md for manual verification and migration limits.
+
+
 ## 2.1.0 — 2026-12-25
 
 - **Global multi-region refactor (`SKILL.md`, `README.md`, `references/*`, `scripts/*`):** Repositioned `cn-android-optimizer` for worldwide Chinese ROM users across North America, Europe, UK, APAC/Southeast Asia, India, LATAM, and the Middle East, with dynamic response in the user's language and global Banking & Digital-ID exit guidance (Singpass, VNeID, DigiLocker, EU/national eID, mobile banking).

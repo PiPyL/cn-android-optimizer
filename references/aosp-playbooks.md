@@ -1,83 +1,55 @@
-# Universal AOSP Playbooks (CN Android Phones)
+# Symptom guide for imported Android phones
 
-These playbooks use standard Android shell commands (`--user 0`) that work across Android 12–17 regardless of OEM. Always run `scripts/probe.py` first so commands target real installed packages and services.
+Use one relevant section. Answer in the owner's language. Vietnamese examples below give search labels for Chinese menus. Confirm the exact model and build before claiming a path. The generated runner is the only write path. For phone-only help record the starting toggle and reverse it manually if the test fails.
 
-## Playbook A — Delayed Notifications & FCM Health
+## Thông báo, cuộc gọi và OTP
 
-Chinese ROMs suppress Google Firebase Cloud Messaging (FCM) via layered gates: Android Doze, Standby Buckets, AppOps, and OEM power managers.
+1. Xác định ứng dụng chính hay bản nhân đôi, loại sự kiện, giờ gửi, giờ nhận và tình trạng khóa màn hình. Thử lại khi mở máy, rồi khóa máy 10–15 phút, dùng Wi-Fi và dữ liệu di động riêng. Gửi cả tin nhắn và cuộc gọi thử. Ghi thời gian thực tế. Đây là phép thử ngắn, chưa chứng minh qua đêm.
+2. Tin đến đúng giờ nhưng im tiếng thì mở Thông tin ứng dụng → 通知管理. Xem quyền thông báo, từng kênh, âm thanh, 勿扰模式, 锁屏通知 và 悬浮通知. Kiểm tra tắt tiếng trong từng cuộc trò chuyện. Trên Android 13 trở lên, xem [quyền thông báo](https://developer.android.com/develop/ui/compose/notifications/notification-permission) và [từng kênh](https://developer.android.com/develop/ui/compose/notifications/channels). Một số loại cuộc gọi có ngoại lệ. Không suy ra mọi cuộc gọi nhỡ đều do quyền này.
+3. Với [cuộc gọi Zalo](https://help.zalo.me/huong-dan/chuyen-muc/nhan-tin-va-goi/khac-phuc-loi-goi-dien/khac-phuc-loi-khong-nhan-duoc-thong-bao-cuoc-goi-den-92024/), xem riêng kênh Calls, chuông, cửa sổ bật lên và quyền hiển thị toàn màn hình nếu có. Có chuông mà thiếu nút nghe thì ưu tiên kiểm tra màn hình khóa. Với [tin nhắn Zalo](https://help.zalo.me/huong-dan/chuyen-muc/nhan-tin-va-goi/khac-phuc-loi-nhan-tin/khac-phuc-loi-thong-bao-zalo/), kiểm tra tiết kiệm dữ liệu, kết nối nền và cài đặt trong Zalo.
+4. Tin chỉ về khi mở ứng dụng thì kiểm tra mạng nền, chế độ tiết kiệm pin, ứng dụng bị buộc dừng, 自启动 và 后台运行. Cho phép từng ứng dụng bị lỗi. Chỉ sau đó cân nhắc --only-apps com.zing.zalo. Xem tác động của Doze cho các hồ sơ khác. Các quyền RUN_IN_BACKGROUND, RUN_ANY_IN_BACKGROUND và WAKE_LOCK cùng mức chờ được kiểm tra riêng. Mức 5 là miễn trừ, 10 là hoạt động. Chúng không chứng minh tin đã tới.
+5. Với SMS OTP, kiểm tra sóng, SIM nhận tin, bộ lọc spam và nhà mạng. Với thông báo số dư, kiểm tra đăng ký dịch vụ và kênh ứng dụng. Không yêu cầu chuyển tiền, mã OTP, mật khẩu hoặc ảnh số dư để thử. Với bản nhân đôi, chỉnh thủ công trong đúng hồ sơ.
 
-1. **Keep the Doze whitelist lean (`<= 18` apps):**
-   - Always include `com.google.android.gms` and `com.google.android.gsf` (the master FCM pipeline), prioritized ahead of banking & payment apps (`banking_and_payments`) and messaging/work apps (`messaging_core`). For regional banks or national digital-ID apps outside the built-in catalog, pass `--keep-apps <pkg1,pkg2>`.
-   - Keep installed smartwatch & digital car-key companions (`wearables_and_car_companions`: Garmin, Amazfit/Zepp, Galaxy Wearable, Mi Fitness, Huawei Health, COROS, OHealth, VinFast, Tesla, BYD) protected from battery trimming so BLE sync and keyless unlock stay responsive.
-   - Avoid whitelisting browsers, maps, ride-hailing, social feeds, or rarely opened apps—they wake the radio and drain standby battery.
-2. **Standard AOSP commands (`--user 0`):**
-   ```bash
-   adb shell dumpsys deviceidle whitelist +<pkg>
-   adb shell appops set --user 0 <pkg> RUN_IN_BACKGROUND allow
-   adb shell appops set --user 0 <pkg> RUN_ANY_IN_BACKGROUND allow
-   adb shell appops set --user 0 <pkg> WAKE_LOCK allow
-   adb shell am set-standby-bucket --user 0 <pkg> active
-   ```
-3. **FCM live diagnostics (zero-risk, on-device):** Dial `*#*#426#*#*` in the stock Phone app to open **FCM Diagnostics** and verify `CONNECTED` status and heartbeat intervals.
-4. **Multi-user / Cloned apps (`User 999`):** Cloned apps have separate power policies. Remind the user to mirror Autostart and High background power settings in the OEM UI for cloned messaging apps.
+## Ngân hàng, VNeID, ví và NFC
 
-## Playbook B — Gemini / Google Voice & Android Auto
+Hỏi mã lỗi đã che thông tin cá nhân. Nếu [Vietcombank báo 91822](https://digibankm5.vietcombank.com.vn/get_file/ibomni/html/thong-bao-dau-hieu-tiem-an-rui-ro-bao-mat-and.html), ngắt kết nối ADB và tắt gỡ lỗi USB. Khôi phục thiết lập bảo mật của hãng, tắt gỡ lỗi không dây và thử lại. Với lỗi khác tra hướng dẫn chính thức của đúng đơn vị. Không ẩn root, vượt kiểm tra toàn vẹn, xóa dữ liệu hoặc đặt lại sinh trắc học.
 
-1. **Check Android Auto capability BEFORE promising a fix:**
-   - Inspect `dumpsys package com.google.android.projection.gearhead` for `pkgFlags=[ ... SYSTEM ... ]`.
-   - `SYSTEM` present → ROM includes the native car-projection stub (e.g. modern OriginOS, newer ColorOS) and ADB voice/permission fixes work well.
-   - Not `SYSTEM` (user-installed APK only, e.g. Xiaomi HyperOS CN) → inform the user upfront that ADB cannot inject missing system car-projection stubs.
-2. **Discover real voice services dynamically (never hardcode blindly):**
-   - Query `cmd package query-services -a android.service.voice.VoiceInteractionService` (expect `com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService`).
-   - Query `cmd package query-services -a android.speech.RecognitionService`.
-   - **Critical Android 14–16 lesson:** Speech recognition for Google Maps and Android Auto is handled by **Speech Recognition & Synthesis from Google (`com.google.android.tts` / `GoogleTTSRecognitionService`)**, not only `googlequicksearchbox`. When `com.google.android.tts` lacks `RECORD_AUDIO`, Maps fails immediately with `SodaSpeechRecognizer: MICROPHONE_UNAVAILABLE (102)`.
-3. **Apply voice fix in the exact safe order:**
-   - Grant minimal core runtime permissions on `--user 0` (applied in `--mode voice` and `--mode balanced`):
-     - `com.google.android.googlequicksearchbox`: `RECORD_AUDIO`, `BLUETOOTH_CONNECT`, `POST_NOTIFICATIONS`.
-     - `com.google.android.tts`: `RECORD_AUDIO`, `POST_NOTIFICATIONS`.
-     - `com.google.android.apps.maps`: `RECORD_AUDIO`, `BLUETOOTH_CONNECT`.
-   - Optional privacy/car grants (only when the user explicitly opts in):
-     - `--grant-assistant-personal-perms`: grants `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `READ_CONTACTS`, `CALL_PHONE`, `READ_PHONE_STATE` to `com.google.android.googlequicksearchbox`.
-     - `--mode all`: grants `ACCESS_BACKGROUND_LOCATION` to Maps/Waze and `BLUETOOTH_CONNECT` to wearable & car companion apps.
-   - Restart `com.google.android.tts` (`am force-stop --user 0 com.google.android.tts`) **BEFORE** setting `secure.voice_recognition_service`—stopping the active recognition service *after* setting it causes Android's `RecognitionManagerService` to automatically fall back to the OEM assistant!
-   - Assign `cmd role add-role-holder --user 0 android.app.role.ASSISTANT com.google.android.googlequicksearchbox` and set `secure.assistant`, `secure.voice_interaction_service`, and `secure.voice_recognition_service`.
-   - Verify with `dumpsys voiceinteraction` (must show active `GsaVoiceInteractionService`, not `(No active implementation)`).
+Kiểm tra NFC, ứng dụng thanh toán mặc định, hỗ trợ thẻ và chứng nhận. Không đổi ví, gỡ dịch vụ khóa xe hoặc thử thanh toán thật. Có chìa vật lý dự phòng trước khi thử kết nối xe. Với đồng hồ, kiểm tra ứng dụng đồng hành, thiết bị lân cận, quyền truy cập thông báo được chủ máy cho phép và kết nối lại sau khi khóa máy.
 
-## Playbook C — Data-Driven Battery Optimization
+## CH Play và liên kết
 
-Never guess battery culprits—inspect `dumpsys batterystats --charged` (screen-off `wakelock`, `gnss`, `mobile_radio`, and per-UID estimated mAh).
+Tìm Google 基础服务 hoặc Google Play 服务 trên bản ROM hỗ trợ. Nếu không có, kiểm tra tài liệu đúng bản dựng. Ưu tiên nguồn chính thức. Không cài gói lạ. Phân biệt GMS thiếu, bị tắt, chỉ có dịch vụ, đã có CH Play và sử dụng được. Chủ máy tự kiểm tra đăng nhập, tải và cập nhật, rồi xem [chứng nhận Play Protect](https://support.google.com/googleplay/answer/7165974?hl=vi) trong cài đặt CH Play.
 
-1. **Stop 24/7 radio scanning (reduces indoor Wi-Fi location precision slightly and may delay Nearby/BLE discovery, without breaking GPS navigation or paired Bluetooth devices):**
-   ```bash
-   adb shell settings put global wifi_scan_always_enabled 0
-   adb shell settings put global ble_scan_always_enabled 0
-   ```
-   - *GPS trade-off:* If the user reports Google Maps GPS drift or inaccurate urban/indoor positioning, pass `--fix-gps` to `generate_plan.py`—this keeps `wifi_scan_always_enabled=1`, enables `assisted_gps_enabled=1`, grants Maps `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`, and keeps Maps out of battery trimming.
-2. **Trim non-urgent / heavy GPS apps out of Doze whitelist:**
-   - Maps (Google Maps, Waze, regional navigation apps) and ride-hailing (Uber, Lyft, Bolt, Grab, DiDi, etc.) use foreground services while active; keeping them in Doze whitelist causes background GNSS/signal-collector wakeups when idle (pass `--fix-gps` if the user wants Maps kept out of battery trim).
-   - Browsers (Chrome, Firefox, Brave, Edge, etc.), social feeds, shopping apps, and `Google Wallet` (NFC HCE runs via `gms`) do not need Doze exemption.
-   - Review `battery_advisories` in `plan_summary.md` (derived directly from `dumpsys batterystats` `top_apps >= 25 mAh` on the user's device) before trimming any unknown third-party app.
-3. **Set safe standby buckets for heavy background apps:**
-   - `rare` (`40`) for rarely opened car maps, shopping, short-video, and social apps.
-   - `frequent` (`30`) for daily social/browser/camera-viewer apps. Android automatically promotes any app back to `active` the instant the user opens it.
-4. **Flag high background sync apps to the user:** If `com.google.android.gm` (Gmail) shows disproportionate background mAh, advise trimming synced labels/accounts in Gmail settings rather than breaking email notifications.
+Chỉ chuyển liên kết khi chợ thay thế đã hoạt động. Lưu trạng thái mở mặc định của từng chợ. Thử riêng market://details?id=com.whatsapp và https://play.google.com/store/apps/details?id=com.whatsapp. Ghi ứng dụng thực sự mở, cửa sổ chọn ứng dụng hoặc chưa rõ. [Xác minh miền](https://developer.android.com/training/app-links/verify-applinks) có thể cần thời gian. Dùng verify để đọc lại. Không tắt cập nhật chợ hãng chỉ vì liên kết mở sai.
 
-## Playbook D — Global Daily-Driver Fixes (GPS, Play Links, Fonts, Locale, Sideloading, VoLTE/5G, Privacy)
+## Micro, Maps, trợ lý và Android Auto
 
-- **Google Maps GPS drift / slow lock (`--fix-gps`):** CN ROMs default network location helpers toward domestic Chinese providers and kill Maps/GMS in the background. Check `location` in `probe.json`, run `--fix-gps` when needed, then confirm in UI: *Settings → Location → Google Location Accuracy* **ON**, set **Google Play Services** & **Google Maps** battery to **Unrestricted**, and test satellite lock outdoors.
-- **Chinese App Store hijacking links (`--fix-play-links`):** Run `--fix-play-links` (`pm set-app-links-allowed --user 0 --package <oem_store> false` + `--package com.android.vending true` + `pm verify-app-links --re-verify com.android.vending`), then in UI open the CN App Store's *App info → Open by default* to clear defaults and turn OFF its *Auto-update* so `market://` links open in Google Play Store.
-- **Bold diacritics & non-CJK font glitch (Facebook / browsers):** Chinese system fonts (MiSans, vivo Sans, OPPO Sans) often misrender bold Latin diacritics (e.g. Vietnamese, Central/Eastern European) or non-CJK scripts. Switch the system font in *Themes / Display → Font* to **Roboto** (or **Noto Sans**).
-- **Missing non-Chinese UI language (HyperOS CN, ZUI, MyOS):** Install **MoreLocale 2**, then run `--grant-morelocale2` (`pm grant --user 0 jp.co.c_miyabi.morelocales android.permission.CHANGE_CONFIGURATION`) and select the user's BCP-47 locale (e.g. `es-ES`, `pt-BR`, `vi-VN`, `id-ID`, `ru-RU`, `ar-SA`) to localize third-party & Google apps (system Settings menus remain English).
-- **Chinese APK scan pop-ups & Android 13–16 Restricted Settings:** Keep Google Play Protect enabled; if the OEM security scanner blocks a trusted APK (e.g. Shizuku or a password manager), toggle its local pre-install check in OEM Security settings. For Accessibility / Notification access blocked on sideloaded apps, open *App info → `⋮` (top right) → Allow restricted settings*.
-- **VoLTE & 5G (Software vs Hardware Bands):**
-  - *Software-fixable:* First confirm VoLTE / VoWiFi is provisioned by the mobile carrier (some carriers require an account/SMS toggle—for example in Vietnam: Viettel `HDCALL` → `191`, VinaPhone `VOLTE` → `888`, MobiFone `DK VOLTE` → `999`; check local carrier rules elsewhere). On Xiaomi/Redmi/POCO HyperOS, dial `*#*#86583#*#*` (disable VoLTE carrier check) and `*#*#869434#*#*` (VoWiFi). On locked IMS builds, **Shizuku + Pixel IMS** can enable IMS toggles when modem firmware supports it.
-  - *Hardware limit:* Missing physical 5G/4G modem bands (such as Europe's 4G B20, North America's B12/B13/B17/B71 or carrier IMEI whitelists, or 5G n77/n78 on certain domestic CN models) cannot be unlocked via ADB.
-- **Telemetry & System Ads:** Turn off *User Experience Improvement Program*, *Diagnostic data*, and *Personalized ads* in OEM Privacy settings, and disable *"Recommendations"* inside stock File Manager, Themes, Music, and Security apps. Opt into `--debloat-safe` (reversible `--user 0`) only when the user wants Tier-1 Chinese bloat/ad packages removed.
-- **NFC Wallet & Browser:** Check `cmd role get-role-holders --user 0 android.app.role.WALLET` and `android.app.role.BROWSER`. Keep OEM wallet packages intact because they host NFC card/car-key frameworks.
+Kiểm tra công tắc micro toàn máy, ứng dụng ghi âm, micro Maps và nhận dạng giọng nói của Google. Thử một địa chỉ bằng tiếng Việt, tách trường hợp không thu âm, nhận sai chữ và không đọc chỉ đường. Nếu chỉ Maps thiếu quyền, chọn --maps-mic. Nếu log có MICROPHONE_UNAVAILABLE, kiểm tra cả dịch vụ nhận dạng hiện dùng và quyền của com.google.android.tts. Không suy đoán nguyên nhân từ một dòng log.
 
-## Playbook E — Banking & Digital-ID Safety Exit
+Chỉ đổi trợ lý khi người dùng muốn. Kiểm tra thành phần được công bố, vai trò trợ lý, voice_interaction_service và voice_recognition_service trước và sau khởi động. Nếu cần tạm dừng TTS thì thực hiện trước khi đổi dịch vụ. Xin phép riêng cho danh bạ, vị trí và điện thoại. Việc dừng tiến trình có thể làm gián đoạn dẫn đường.
 
-Always instruct the user after execution:
-1. Unplug the USB cable.
-2. Disable **USB Debugging** and **Developer Options** completely (banking apps, payment wallets, and national digital-ID apps such as Singpass, VNeID, DigiLocker, or EU/national eID check these flags and may block login or NFC eKYC).
-3. Reboot once after major permission/assistant changes, then open any force-stopped (`stopped=true`) banking or digital-ID apps once to re-register push channels.
+[Android Auto](https://support.google.com/androidauto/answer/6348019?hl=vi) cần máy, xe, thị trường và kiểu kết nối phù hợp. Trạng thái SYSTEM của gearhead chỉ là dấu hiệu. ADB không bổ sung thành phần hệ thống còn thiếu. Khi xe đang đỗ, thử cáp dữ liệu tốt và đúng cổng, sau đó thử không dây nếu hỗ trợ. Ghi riêng kết quả chiếu màn hình, micro, dẫn đường và kết nối lại.
+
+## Pin, định vị và tác vụ nền
+
+So cùng khoảng thời gian, cùng SIM, sóng, Wi-Fi, màn hình luôn bật, đồng hồ và mức sử dụng. Tách hao lúc bật màn hình khỏi hao khi chờ. Ghi phần trăm đầu/cuối, thời lượng và phần trăm mỗi giờ. Chỉ số mAh theo UID từ lần sạc và ngưỡng gợi ý 25 mAh chưa đủ kết luận lỗi nền. Nếu thiếu dữ liệu, đo một đêm trước khi giới hạn. Thử từng thay đổi và kiểm tra lại tin, đồng hồ, dẫn đường và khóa xe.
+
+Giữ quét Wi-Fi và Bluetooth theo mặc định, đặc biệt khi chạy giao hàng. [Quét mạng hỗ trợ định vị](https://support.google.com/android/answer/3467281?hl=vi). Chỉ dùng --reduce-scans nếu chủ máy chấp nhận ảnh hưởng toàn máy. Với GPS, thử ngoài trời, quyền vị trí chính xác khi dùng ứng dụng, độ chính xác vị trí Google nếu có, và kiểm tra cùng tuyến đường. --fix-gps không tắt BLE. Không cấp vị trí nền chỉ để sửa độ chính xác khi mở Maps.
+
+## SIM, VoLTE và 5G
+
+Kiểm tra SIM dữ liệu, cuộc gọi thường, vùng phủ, gói cước, cấu hình IMS và băng tần đúng mã máy. Thử đổi khe SIM hoặc đối chiếu SIM trên thiết bị tương thích khi thuận tiện. Kiểm tra riêng việc giữ kết nối dữ liệu trong cuộc gọi. Với [MobiFone](https://www.mobifone.vn/tin-tuc/chi-tiet/mobifone-dong-hanh-cung-khach-hang-chuyen-doi-khi-tat-song-2g-26641), khi cần đăng ký VoLTE, hướng dẫn là DK VOLTE gửi 9199. Xác nhận điều kiện hiện tại với nhà mạng, để chủ máy tự quyết định gửi. Không tự gửi SMS, quay mã ẩn hoặc ép IMS. ADB không thêm băng tần vật lý hay mở khóa vùng.
+
+## Tiếng Việt, bàn phím và quảng cáo
+
+Thử ngôn ngữ riêng của ứng dụng, rồi phông mặc định hoặc Noto Sans nếu có. Thử “Đặng Thị Hồng, Ắ ằ ễ ộ ự” ở chữ thường và đậm. MoreLocale 2 có thể đổi lựa chọn vùng của ứng dụng có sẵn bản dịch. Nó không dịch toàn bộ ROM. Ghi ngôn ngữ cũ trước khi đổi. Giữ bàn phím bảo mật khi nhập mật khẩu. Không cài bàn phím không rõ nguồn gốc.
+
+Tắt đề xuất trong ứng dụng phát quảng cáo trước. Kiểm tra nguồn thông báo và quyền hiển thị bên trên. Không gỡ dịch vụ hệ thống chỉ theo tên. Tùy chọn gỡ chỉ dành cho danh sách đã duyệt kèm điều kiện khôi phục trong SKILL.md.
+
+## Phiếu kiểm tra thực tế
+
+| Máy và ROM | Triệu chứng, ứng dụng, hồ sơ | Mạng và điều kiện | Trước chỉnh | Mục đã đổi và cách trả lại | Ngay sau chỉnh | Sau khởi động | Qua đêm hoặc sau OTA |
+|---|---|---|---|---|---|---|---|
+| Ghi model và bản dựng | Ghi riêng từng chức năng | Ghi Wi-Fi hoặc SIM | Ghi kết quả đo | Tách thao tác tay khỏi nhật ký | Đạt, lỗi hoặc chưa thử | Đạt, lỗi hoặc chưa thử | Đạt, lỗi hoặc chưa thử |
+
+Ví dụ trả lời chủ máy. “Máy đã cho phép Zalo chạy nền. Mình chưa xác nhận cuộc gọi khi khóa màn hình. Bạn thử nhận một cuộc gọi Zalo khi máy đang khóa. Nếu có chuông mà thiếu nút nghe, hãy kiểm tra hiển thị cuộc gọi trên màn hình khóa.”

@@ -24,6 +24,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sanitize_snapshot import sanitize_text  # noqa: E402
 
 
+import secrets
+from device_policy import digest, rom_version
+
+
 def load_oem_capabilities() -> dict[str, Any]:
     return json.loads(OEM_CAP_PATH.read_text(encoding="utf-8"))
 
@@ -117,6 +121,9 @@ def detect_os_family(props: dict[str, str], pm_ok: bool = True) -> str:
     if (brand == "huawei" or mfg == "huawei") and not pm_ok:
         return "huawei_harmonyos_next"
 
+    signals = " ".join(props.values()).lower()
+    if props.get("ro.oxygen.version") or re.search(r"funtouch|oxygen[ _]?os", signals):
+        return "generic_aosp"
     if brand in {"vivo", "iqoo"} or mfg == "vivo" or props.get("ro.vivo.os.version"):
         return "vivo_originos"
     if (
@@ -250,7 +257,7 @@ def parse_appops_block(text: str) -> dict[str, dict[str, str]]:
         if line.startswith("PKG="):
             cur_pkg = line.split("=", 1)[1].strip()
             cur_op = None
-            out[cur_pkg] = {op: "default" for op in TRACKED_APPOPS}
+            out[cur_pkg] = {}
             continue
         if line.startswith("OP="):
             op_val = line.split("=", 1)[1].strip()
@@ -265,6 +272,8 @@ def parse_appops_block(text: str) -> dict[str, dict[str, str]]:
                 out[cur_pkg][op] = m.group(1).lower()
                 matched_explicit = True
         if not matched_explicit and cur_op:
+            if line.rstrip(".") == "No operations":
+                out[cur_pkg][cur_op] = "default"
             m_uid = re.search(r"\bUid mode:\s*(allow|ignore|deny|default|foreground)\b", line, re.I)
             if m_uid:
                 out[cur_pkg][cur_op] = m_uid.group(1).lower()
@@ -377,7 +386,7 @@ def pick_device(requested_serial: Optional[str]) -> tuple[str, str]:
     return devices[0]
 
 
-def collect_live_probe(serial: Optional[str], redact_serial: bool = False) -> dict[str, Any]:
+def collect_live_probe(serial: Optional[str], redact_serial: bool = False, apps=None) -> dict[str, Any]:
     dev_serial, dev_state = pick_device(serial)
     if dev_state == "no_permissions":
         raise RuntimeError(
@@ -392,6 +401,7 @@ def collect_live_probe(serial: Optional[str], redact_serial: bool = False) -> di
     oem_caps = load_oem_capabilities().get("oems", {})
 
     base_props = [
+        "ro.vivo.os.name", "ro.build.version.ota", "ro.oxygen.version", "ro.build.version.oplusrom",
         "ro.product.brand",
         "ro.product.manufacturer",
         "ro.product.model",
@@ -508,6 +518,10 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
 
     pm_ok = len(installed_u0) > 0
     os_family = detect_os_family(props, pm_ok=pm_ok)
+    if os_family == "huawei_harmonyos_next":
+        raise RuntimeError("UNSUPPORTED_OS: Huawei HarmonyOS NEXT")
+    if not pm_ok:
+        raise RuntimeError("Cannot verify user 0 package inventory. Use manual diagnosis.")
     users = parse_users(sections.get("USERS", ""))
 
     saw_security_exception = False
@@ -532,6 +546,8 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
     for line in sections.get("DOZE_WHITELIST", "").splitlines():
         parts = [p.strip() for p in line.split(",")]
         if len(parts) >= 2:
+            if not re.fullmatch(r"[\w.]+", parts[1], re.ASCII):
+                continue
             doze_all.append(parts[1])
             if parts[0] == "user":
                 doze_user.append(parts[1])
@@ -545,8 +561,18 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
         pkg: ["android.permission.BLUETOOTH_CONNECT"]
         for pkg in installed_by_cat.get("wearables_and_car_companions", [])
     }
+    notify_targets = {pkg: ["android.permission.POST_NOTIFICATIONS"]
+                      for key in ("messaging_core", "banking_and_payments")
+                      for pkg in installed_by_cat.get(key, [])}
+    for pkg in apps or []:
+        if not re.fullmatch(r"[A-Za-z][\w]*(?:\.[A-Za-z]\w*)+", pkg, re.ASCII):
+            raise RuntimeError("INVALID_PACKAGE")
+        if pkg not in installed_u0:
+            raise RuntimeError(f"Package unavailable on user 0: {pkg}")
+        notify_targets[pkg] = ["android.permission.POST_NOTIFICATIONS"]
     all_perm_targets: dict[str, list[str]] = {}
     for src_map in (
+        notify_targets,
         VOICE_PERM_TARGETS,
         PERSONAL_ASSISTANT_PERM_TARGETS,
         EXTRA_CAR_PERM_TARGETS,
@@ -560,7 +586,7 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
                 if perm not in all_perm_targets[pkg]:
                     all_perm_targets[pkg].append(perm)
 
-    bucket_pkgs = sorted({p for plist in installed_by_cat.values() for p in plist} | set(doze_user))
+    bucket_pkgs = sorted({p for plist in installed_by_cat.values() for p in plist} | set(doze_user) | set(notify_targets))
 
     awk_u0_filter = (
         "/^Hidden system packages:/{done=1; f=0; next} "
@@ -587,7 +613,7 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
     batch2_lines.append('echo "___BUCKETS___"')
     for pkg in bucket_pkgs:
         batch2_lines.append(
-            f'echo "{pkg}=$(am get-standby-bucket --user 0 {pkg} 2>/dev/null || am get-standby-bucket {pkg} 2>/dev/null)"'
+            f'echo "{pkg}=$(am get-standby-bucket --user 0 {pkg} 2>/dev/null)"'
         )
     batch2_lines.append('echo "___APPOPS___"')
     for pkg in bucket_pkgs:
@@ -746,10 +772,17 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
     vi_dump = sections.get("VOICEINTERACTION", "")
     vi_active = "(No active implementation)" not in vi_dump and "mComponent=" in vi_dump
 
+    salt = secrets.token_hex(16)
     return {
         "schema_version": 2,
+        "gms_functional_test": "unverified",
+        "notification_permissions_user0": {
+            pkg: perms_report.get(pkg, {}).get("android.permission.POST_NOTIFICATIONS") for pkg in notify_targets
+        },
         "probed_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "device": {
+            "binding": {"salt": salt, "digest": digest([salt, dev_serial])},
+            "rom_version": rom_version({"os_family": os_family, "build_display": props.get("ro.build.display.id", "")}, props),
             "serial": "[REDACTED_SERIAL]" if redact_serial else dev_serial,
             "brand": props.get("ro.product.brand", ""),
             "manufacturer": props.get("ro.product.manufacturer", ""),
@@ -759,8 +792,8 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
             "sdk": int(props["ro.build.version.sdk"]) if props.get("ro.build.version.sdk", "").isdigit() else None,
             "build_display": props.get("ro.build.display.id", ""),
             "os_family": os_family,
-            "oem_profile": OEM_PROFILE_MAP[os_family],
-            "oem_status": OEM_STATUS_MAP[os_family],
+            "oem_profile": OEM_PROFILE_MAP.get(os_family, OEM_PROFILE_MAP["generic_aosp"]),
+            "oem_status": OEM_STATUS_MAP.get(os_family, "unsupported"),
         },
         "users": users,
         "gms_status": gms_status,
@@ -818,13 +851,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Read-only universal probe for Chinese domestic Android phones."
     )
+    parser.add_argument("--apps", help="Additional user-0 package names, comma separated")
     parser.add_argument("--serial", help="Target ADB device serial (optional when single device)")
     parser.add_argument("--out", help="Write probe JSON to this path instead of stdout")
     parser.add_argument("--redact-serial", action="store_true", help="Redact device serial in output JSON")
     args = parser.parse_args(argv)
 
     try:
-        report = collect_live_probe(args.serial, redact_serial=args.redact_serial)
+        report = collect_live_probe(args.serial, redact_serial=args.redact_serial, apps=args.apps.split(",") if args.apps else [])
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
@@ -832,7 +866,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     payload = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:
         out_path = Path(args.out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(payload + "\n")
         print(

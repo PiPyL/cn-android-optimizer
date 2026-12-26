@@ -15,6 +15,7 @@ from typing import Any, Optional
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from device_policy import digest
 from sanitize_snapshot import sanitize_content  # noqa: E402
 
 
@@ -45,7 +46,8 @@ def _action_verified_in_log(action: dict[str, Any], ok_lines: list[str], confirm
         return any(ln.strip() == expected for ln in ok_lines)
     if atype == "standby_bucket":
         prefix = f"[OK] bucket {action['package']} ="
-        return any(ln.strip().startswith(prefix) for ln in ok_lines)
+        allowed = {"active": ("5", "10"), "working_set": ("20",), "frequent": ("30",), "rare": ("40",)}
+        return any(f"{prefix} {v}" in ok_lines for v in allowed.get(action["bucket"], ()))
     if atype == "pm_grant":
         expected = f"[OK] perm {action['package']} {action['permission']}"
         return any(ln.strip() == expected for ln in ok_lines)
@@ -64,6 +66,10 @@ def build_contribution_markdown(
     ok_lines = [ln.strip() for ln in apply_log_text.splitlines() if ln.strip().startswith("[OK] ")]
     ui_ids = confirmed_ui_ids or set()
     actions = validated_payload.get("actions", [])
+    marker = "[EVIDENCE] " + digest([probe, actions])
+    if ("[MISMATCH]" in apply_log_text or marker not in apply_log_text.splitlines()
+            or "=== SUMMARY: verified " not in apply_log_text):
+        return "", []
     verified = [act for act in actions if _action_verified_in_log(act, ok_lines, ui_ids)]
 
     dev = probe.get("device", {})
@@ -71,7 +77,7 @@ def build_contribution_markdown(
     extra_secrets = [raw_serial] if raw_serial and raw_serial != "[REDACTED_SERIAL]" else []
 
     lines = [
-        "# Verified Fix Contribution Proposal (`cn-android-optimizer`)",
+        "# Configuration Read-back Proposal (`cn-android-optimizer`)",
         "",
         f"- **Generated:** `{dt.date.today().isoformat()}`",
         f"- **Device:** `{dev.get('brand', '')}` `{dev.get('model', '')}` (`{dev.get('os_family', '')}`, Android `{dev.get('android_release', '')}`, SDK `{dev.get('sdk', '')}`)",
@@ -91,7 +97,7 @@ def build_contribution_markdown(
     lines.extend(
         [
             "",
-            "## Structured JSON Payload (PR Review Ready)",
+            "## Structured JSON Payload (Review only, remeasure baselines before reuse)",
             "",
             "```json",
             json.dumps({"actions": verified}, indent=2, ensure_ascii=False),
@@ -129,6 +135,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     probe = json.loads(Path(args.probe).read_text(encoding="utf-8"))
     validated = json.loads(Path(args.actions).read_text(encoding="utf-8"))
     log_text = Path(args.apply_log).read_text(encoding="utf-8", errors="replace")
+    try:
+        journal = json.loads(Path(args.apply_log).with_name("journal.json").read_text(encoding="utf8"))
+        if journal["phase"] != "verified" or log_text.splitlines()[0] != "[SESSION] " + journal["session"] + " apply":
+            raise ValueError
+    except (OSError, ValueError, IndexError, KeyError):
+        print("Missing, stale or unverified session.", file=sys.stderr)
+        return 2
     ui_ids = {s.strip() for s in (args.confirmed_ui_ids or "").split(",") if s.strip()}
 
     md_text, verified = build_contribution_markdown(probe, validated, log_text, confirmed_ui_ids=ui_ids)

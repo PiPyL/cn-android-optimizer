@@ -75,14 +75,7 @@
   "allowed_grant_permissions": [
     "android.permission.RECORD_AUDIO",
     "android.permission.BLUETOOTH_CONNECT",
-    "android.permission.POST_NOTIFICATIONS",
-    "android.permission.ACCESS_FINE_LOCATION",
-    "android.permission.ACCESS_COARSE_LOCATION",
-    "android.permission.ACCESS_BACKGROUND_LOCATION",
-    "android.permission.CHANGE_CONFIGURATION",
-    "android.permission.READ_CONTACTS",
-    "android.permission.CALL_PHONE",
-    "android.permission.READ_PHONE_STATE"
+    "android.permission.POST_NOTIFICATIONS"
   ],
   "min_confirmations_by_type": {
     "ui_step": 1,
@@ -108,5 +101,9 @@
     ".bin",
     ".img"
   ],
-  "max_source_age_days": 540
+  "max_source_age_days": 540,
+  "second_source_required_for": [
+    "settings_put",
+    "pm_uninstall_user0"
+  ]
 }

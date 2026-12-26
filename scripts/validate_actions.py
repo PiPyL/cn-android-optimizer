@@ -30,6 +30,9 @@ UNSAFE_UI_LINK_RE = re.compile(
 )
 
 
+from device_policy import removal_allowed, rom_version
+
+
 def load_schema() -> dict[str, Any]:
     return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
@@ -63,7 +66,12 @@ def _is_plain_int(val: Any) -> bool:
 def _validate_url(url: Any, blocked_exts: list[str]) -> Optional[tuple[str, str]]:
     if not isinstance(url, str) or not url.strip() or CONTROL_CHAR_RE.search(url) or any(ch.isspace() for ch in url):
         return ("INVALID_SOURCE_URL", "source_url must be a non-empty HTTPS URL without whitespace.")
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
+        if parsed.username or parsed.password or not parsed.hostname:
+            return ("INVALID_SOURCE_URL", "Credentials or invalid host.")
+    except ValueError:
+        return ("INVALID_SOURCE_URL", "Invalid URL.")
     if parsed.scheme != "https" or not parsed.netloc or "." not in parsed.netloc:
         return ("INVALID_SOURCE_URL", f"source_url must use https:// with a valid host (got '{url}').")
     path_l = (parsed.path or "").lower()
@@ -158,6 +166,9 @@ def validate_actions_payload(
             reject(aid, "DISALLOWED_ACTION_TYPE", f"Action type '{atype}' is not in allowlist.")
             continue
 
+        if any(isinstance(value, (list, dict)) for value in act.values()):
+            reject(aid, "INVALID_METADATA", "Action fields must be scalar.")
+            continue
         title = act["title"]
         rom_ver = act["rom_version"]
         if (
@@ -233,7 +244,7 @@ def validate_actions_payload(
                 reject(aid, "SHELL_INJECTION_DETECTED", f"Unsafe setting value '{val}'.")
                 continue
             if not isinstance(orig, str) or (orig != "null" and not VALID_SETTING_VAL_RE.match(orig)):
-                reject(aid, "MISSING_ROLLBACK_BASELINE", "settings_put requires live string original_value (or 'null') for 1-to-1 rollback.")
+                reject(aid, "MISSING_ROLLBACK_BASELINE", "settings_put requires live string original_value (or 'null') for journaled rollback.")
                 continue
             if risk_tier != 3:
                 reject(aid, "INVALID_RISK_TIER", "Community settings_put actions must carry risk_tier=3.")
@@ -251,7 +262,7 @@ def validate_actions_payload(
                 reject(aid, "INVALID_APPOPS_PARAMS", f"Disallowed appops op='{op}' or mode='{mode}'.")
                 continue
             if orig_mode not in allowed_modes:
-                reject(aid, "MISSING_ROLLBACK_BASELINE", "appops_set requires original_mode for 1-to-1 rollback.")
+                reject(aid, "MISSING_ROLLBACK_BASELINE", "appops_set requires original_mode for journaled rollback.")
                 continue
             if mode == "ignore" and is_redzone_package(pkg, redzone):
                 reject(aid, "REDZONE_BLOCKED", f"Refusing appops ignore on Red-Zone package '{pkg}'.")
@@ -268,7 +279,7 @@ def validate_actions_payload(
                 reject(aid, "INVALID_DEVICEIDLE_ACTION", f"deviceidle action must be 'add' or 'remove' (got '{dact}').")
                 continue
             if not isinstance(was_wl, bool):
-                reject(aid, "MISSING_ROLLBACK_BASELINE", "deviceidle requires boolean was_whitelisted for 1-to-1 rollback.")
+                reject(aid, "MISSING_ROLLBACK_BASELINE", "deviceidle requires boolean was_whitelisted for journaled rollback.")
                 continue
             if dact == "remove" and is_redzone_package(pkg, redzone):
                 reject(aid, "REDZONE_BLOCKED", f"Refusing deviceidle remove on Red-Zone package '{pkg}'.")
@@ -285,7 +296,7 @@ def validate_actions_payload(
                 reject(aid, "INVALID_BUCKET", f"Disallowed standby bucket '{bucket}'.")
                 continue
             if orig_bucket not in allowed_buckets:
-                reject(aid, "MISSING_ROLLBACK_BASELINE", "standby_bucket requires original_bucket for 1-to-1 rollback.")
+                reject(aid, "MISSING_ROLLBACK_BASELINE", "standby_bucket requires original_bucket for journaled rollback.")
                 continue
             if bucket in {"frequent", "rare"} and is_redzone_package(pkg, redzone):
                 reject(aid, "REDZONE_BLOCKED", f"Refusing standby downgrade on Red-Zone package '{pkg}'.")
@@ -320,6 +331,52 @@ def validate_actions_payload(
                 reject(aid, "INVALID_RISK_TIER", "Community pm_uninstall_user0 actions must carry risk_tier=3.")
                 continue
 
+        if atype != "ui_step":
+            if not probe or not probe.get("device"):
+                reject(aid, "PROBE_REQUIRED", "No-PC mode allows UI steps only.")
+                continue
+            version = rom_version(probe["device"])
+            if not version or act["rom_version"].casefold() != version.casefold():
+                reject(aid, "ROM_MISMATCH", "Confirm the exact ROM family and major version.")
+                continue
+            if atype in schema["second_source_required_for"] or risk_tier == 3:
+                second = act.get("second_source_url")
+                if (confirmations < 2 or _validate_url(second, blocked_exts)
+                        or urlparse(second).hostname == urlparse(act["source_url"]).hostname):
+                    reject(aid, "SECOND_SOURCE_REQUIRED", "Check independent HTTPS evidence from two hosts.")
+                    continue
+            package = act.get("package")
+            if atype == "pm_uninstall_user0":
+                if not removal_allowed(package, probe, redzone) or package not in probe.get("debloat_candidates_installed", []):
+                    reject(aid, "REMOVAL_BLOCKED", "Not an installed, eligible OEM candidate.")
+                    continue
+            elif atype == "settings_put":
+                key = act["namespace"] + "." + act["key"]
+                if (probe["device"]["os_family"] == "generic_aosp"
+                        or probe.get("settings", {}).get(key) != act["original_value"]
+                        or act["original_value"] not in ("0", "1") or act["value"] not in ("0", "1")
+                        or act["namespace"] != "system"):
+                    reject(aid, "BASELINE_MISMATCH", "Only probed binary system toggles can be changed.")
+                    continue
+            elif atype == "appops_set":
+                if probe.get("appops_user0", {}).get(package, {}).get(act["op"]) != act["original_mode"]:
+                    reject(aid, "BASELINE_MISMATCH", "AppOps does not match probe.")
+                    continue
+            elif atype == "standby_bucket":
+                expected = {"active": 10, "working_set": 20, "frequent": 30, "rare": 40}
+                if probe.get("standby_buckets", {}).get(package) != expected[act["original_bucket"]]:
+                    reject(aid, "BASELINE_MISMATCH", "Standby bucket does not match probe.")
+                    continue
+            elif atype == "deviceidle":
+                if ("doze_whitelist_user" not in probe or
+                        (package in probe["doze_whitelist_user"]) != act["was_whitelisted"]):
+                    reject(aid, "BASELINE_MISMATCH", "Whitelist does not match probe.")
+                    continue
+            elif atype == "pm_grant":
+                if (not isinstance(probe.get("permissions_user0", {}).get(package, {}).get(perm), bool)
+                        or perm.split(".")[-1] not in {"RECORD_AUDIO", "BLUETOOTH_CONNECT", "POST_NOTIFICATIONS"}):
+                    reject(aid, "PERMISSION_UNVERIFIED", "Use built-in opt-ins for sensitive grants.")
+                    continue
         seen_ids.add(aid)
         valid.append(act)
 

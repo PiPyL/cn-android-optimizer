@@ -32,7 +32,7 @@ def make_originos_probe_fixture() -> dict:
         "schema_version": 2,
         "probed_at": "2026-12-25T00:00:00+00:00",
         "device": {
-            "serial": "[REDACTED_SERIAL]",
+            "serial": "TEST_A",
             "brand": "vivo",
             "manufacturer": "vivo",
             "model": "V2400A",
@@ -335,6 +335,9 @@ def main():
     if not args:
         return 1
 
+    if args[0] == "get-serialno":
+        emit(st["device"]["serial"] + "\n")
+        return 0
     if args[0] == "get-state":
         emit(st["device_state"] + "\n")
         return 0 if st["device_state"] == "device" else 1
@@ -351,6 +354,18 @@ def main():
     if not tokens:
         return 0
 
+    if tokens == ["id", "-u"]:
+        emit("2000\n")
+        return 0
+    if tokens == ["am", "get-current-user"]:
+        emit("0\n")
+        return 0
+    if tokens[0] == "getprop":
+        emit(st["device"][{"ro.product.model": "model", "ro.build.display.id": "build_display"}[tokens[-1]]] + "\n")
+        return 0
+    if tokens[:2] == ["pm", "path"]:
+        emit("package:/system/app/" + tokens[-1] + "/base.apk\n")
+        return 0
     if tokens[:3] == ["pm", "list", "packages"]:
         for p in st["packages"]:
             emit(f"package:{p}\n")
@@ -386,7 +401,7 @@ def main():
 
     if tokens[:2] == ["pm", "get-app-links"]:
         pkg = tokens[-1]
-        emit(f"  {pkg}:\n    ID: fake-id\n    Selection state:\n      Enabled:\n        play.google.com\n")
+        emit(f"  {pkg}:\n    User 0:\n      Verification link handling allowed: {st.get('app_links', {}).get(pkg, 'true')}\n    Selection state:\n      Enabled:\n        play.google.com\n")
         return 0
 
     if tokens[:3] == ["cmd", "package", "resolve-activity"]:
@@ -1058,6 +1073,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
         buckets = {pkg: bmap[val] for pkg, val in fix["standby_buckets"].items()}
         return {
             "device_state": "device",
+            "device": fix["device"],
             "packages": all_pkgs,
             "settings": settings,
             "roles": dict(fix["roles"]),
@@ -1107,7 +1123,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             self.skipTest("POSIX bash not used for native Windows runner")
 
         fix = make_originos_probe_fixture()
-        init_state = self._initial_device_state(fix, extra_pkgs=["com.example.cnbloat"])
+        init_state = self._initial_device_state(fix, extra_pkgs=["com.vivo.gamecube"])
 
         with tempfile.TemporaryDirectory() as td_str:
             td = Path(td_str)
@@ -1121,7 +1137,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
                     "--mode", "balanced",
                     "--fix-voice",
                     "--oem-tweaks",
-                    "--debloat-pkgs", "com.example.cnbloat",
+                    "--reduce-scans", "--debloat-pkgs", "com.vivo.gamecube",
                     "--out-dir", str(out_dir),
                 ]
             )
@@ -1139,7 +1155,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             self.assertIn("[OK] dumpsys voiceinteraction active", res_apply.stdout)
             self.assertIn("[OK] perm com.google.android.tts android.permission.RECORD_AUDIO", res_apply.stdout)
             self.assertIn("[OK] bucket com.revolut.revolut = 5", res_apply.stdout)
-            self.assertIn("[OK] debloated com.example.cnbloat", res_apply.stdout)
+            self.assertIn("[OK] debloated com.vivo.gamecube", res_apply.stdout)
             self.assertIn("=== SUMMARY:", (out_dir / "apply.log").read_text(encoding="utf-8"))
 
             logged = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -1155,7 +1171,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             restored = json.loads(state_path.read_text(encoding="utf-8"))
             self.assertEqual(restored["settings"], init_state["settings"])
             self.assertEqual(restored["appops"]["com.revolut.revolut"], init_state["appops"]["com.revolut.revolut"])
-            self.assertIn("com.example.cnbloat", restored["packages"])
+            self.assertIn("com.vivo.gamecube", restored["packages"])
 
             # Offline guard must fail rollback non-zero
             restored["device_state"] = "offline"
@@ -1178,12 +1194,15 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             out_dir = td / "out"
             pfile.write_text(json.dumps(fix), encoding="utf-8")
 
+            init_state["app_links"] = {"com.android.vending": "false", "com.xiaomi.market": "true"}
+            (td / "recovery.json").write_text(json.dumps({"model": fix["device"]["model"],
+                "build": fix["device"]["build_display"], "restored": ["com.miui.analytics"]}), encoding="utf8")
             self.assertEqual(
                 generate_plan.main(
                     [
                         "--probe", str(pfile),
                         "--mode", "balanced",
-                        "--debloat-safe",
+                        "--debloat-safe", "--recovery-record", str(td / "recovery.json"),
                         "--fix-play-links",
                         "--grant-morelocale2",
                         "--out-dir", str(out_dir),
@@ -1202,12 +1221,15 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             self.assertIn("[OK] perm jp.co.c_miyabi.morelocales android.permission.CHANGE_CONFIGURATION", res_py.stdout)
             self.assertIn("[OK] debloated com.miui.analytics", res_py.stdout)
 
+            self.assertEqual(subprocess.run([sys.executable, str(out_dir / "run_plan.py"), "verify"],
+                                            env=env, capture_output=True).returncode, 0)
             res_rb = subprocess.run(
                 [sys.executable, str(out_dir / "run_plan.py"), "rollback"], env=env, capture_output=True, text=True
             )
             self.assertEqual(res_rb.returncode, 0, res_rb.stderr + res_rb.stdout)
             restored = json.loads(state_path.read_text(encoding="utf-8"))
-            self.assertEqual(restored["app_links"]["com.xiaomi.market"], "true")
+            self.assertEqual(restored["app_links"], init_state["app_links"])
+            self.assertEqual(json.loads((out_dir / "recovery.json").read_text())["restored"], ["com.miui.analytics"])
             self.assertEqual(
                 restored["permissions"]["jp.co.c_miyabi.morelocales"]["android.permission.CHANGE_CONFIGURATION"],
                 False,
@@ -1215,6 +1237,10 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             self.assertIn("com.miui.analytics", restored["packages"])
 
             # Simulate OEM silently rejecting a setting -> exit code 3 + Banking/Digital-ID reminder
+            self.assertNotEqual(subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "apply"], env=env, capture_output=True).returncode, 0)
+            out_dir = td / "fresh"
+            self.assertEqual(generate_plan.main(["--probe", str(pfile), "--reduce-scans", "--out-dir", str(out_dir)]), 0)
             env_rej = env.copy()
             env_rej["FAKE_ADB_REJECT_SETTING"] = "global.wifi_scan_always_enabled"
             res_rej = subprocess.run(
@@ -1227,6 +1253,9 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
     def test_v14_extra_actions_e2e_bash_python_rollback_and_export_contribution(self) -> None:
         fix = make_coloros_probe_fixture()
         fix["device"]["serial"] = "PRIVATE998877"
+        fix["adb_write_readiness"] = "ready"
+        fix["standby_buckets"]["com.example.chat"] = 20
+        fix["debloat_candidates_installed"].append("com.nearme.gamecenter")
         fix["settings"]["system.custom_cn_toggle"] = "1"
         fix["appops_user0"]["com.example.chat"] = {
             "RUN_IN_BACKGROUND": "default",
@@ -1234,7 +1263,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             "WAKE_LOCK": "default",
         }
         fix["permissions_user0"]["com.example.chat"] = {"android.permission.POST_NOTIFICATIONS": False}
-        extra_pkgs = ["com.android.vending", "com.example.chat", "com.example.extra_bloat"]
+        extra_pkgs = ["com.android.vending", "com.example.chat", "com.nearme.gamecenter"]
         init_state = self._initial_device_state(fix, extra_pkgs=extra_pkgs)
         init_state["buckets"]["com.example.chat"] = "working_set"
 
@@ -1265,6 +1294,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
                     "rom_version": "ColorOS 16",
                     "confirmations": 2,
                     "risk_tier": 3,
+                    "second_source_url": "https://example.org/independent",
                 },
                 {
                     "id": "appops_chat_bg",
@@ -1322,12 +1352,13 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
                     "id": "debloat_extra_cn",
                     "type": "pm_uninstall_user0",
                     "title": "Remove redundant CN bloat app",
-                    "package": "com.example.extra_bloat",
+                    "package": "com.nearme.gamecenter",
                     "source_url": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation",
                     "published_at": "2026-12-22",
                     "rom_version": "ColorOS 16",
                     "confirmations": 2,
                     "risk_tier": 3,
+                    "second_source_url": "https://example.org/independent",
                 },
             ]
         }
@@ -1397,7 +1428,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             restored = json.loads(state_path.read_text(encoding="utf-8"))
             self.assertEqual(restored["settings"]["system.custom_cn_toggle"], "1")
             self.assertEqual(restored["appops"]["com.example.chat"]["RUN_ANY_IN_BACKGROUND"], "default")
-            self.assertIn("com.example.extra_bloat", restored["packages"])
+            self.assertIn("com.nearme.gamecenter", restored["packages"])
 
 
 class TestCommunityActionsSecurity(unittest.TestCase):

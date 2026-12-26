@@ -22,6 +22,9 @@ def load_knowledge_index() -> dict[str, Any]:
     return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
 
 
+from device_policy import rom_version
+
+
 def evaluate_freshness(
     probe: dict[str, Any],
     apply_log_text: Optional[str] = None,
@@ -51,6 +54,9 @@ def evaluate_freshness(
     if os_family == "generic_aosp" or oem_entry is None:
         reasons.append("unknown_or_fallback_oem")
     else:
+        version = rom_version(dev)
+        if not version or version not in oem_entry.get("verified_os_versions", []):
+            reasons.append("unknown_or_new_rom")
         max_sdk = oem_entry.get("verified_max_sdk")
         if isinstance(sdk, int) and isinstance(max_sdk, int) and sdk > max_sdk:
             reasons.append(f"newer_android_sdk (sdk={sdk} > verified_max_sdk={max_sdk})")
@@ -69,6 +75,9 @@ def evaluate_freshness(
 
     known_symptoms = set(index.get("known_symptoms", []))
     clean_symptom = re.sub(r"\s+", "_", (symptom or "").strip().lower())
+    if clean_symptom and (not re.fullmatch("[a-z][a-z0-9_]{0,55}", clean_symptom)
+                          or re.search(r"\d{5}|serial|token|password|imei", clean_symptom)):
+        clean_symptom = "other"
     if clean_symptom and clean_symptom not in known_symptoms:
         reasons.append(f"uncovered_symptom ({clean_symptom})")
 
@@ -78,7 +87,7 @@ def evaluate_freshness(
     cache_hit = False
     cached_entry: Optional[dict[str, Any]] = None
 
-    if not force_refresh and isinstance(cache_data, dict):
+    if not force_refresh and "apply_log_mismatch" not in reasons and isinstance(cache_data, dict):
         entries = cache_data.get("entries", cache_data)
         if isinstance(entries, dict):
             cand = entries.get(cache_key)
@@ -90,19 +99,26 @@ def evaluate_freshness(
                     cached_at = dt.date.fromisoformat(str(cached_at_raw)[:10])
                     if 0 <= (ref_today - cached_at).days <= cache_ttl_days:
                         cache_hit = True
-                        cached_entry = cand
+                        cached_entry = {"cached_at": cached_at.isoformat()}
                 except ValueError:
                     cache_hit = False
 
-    research_needed = bool(reasons) and not cache_hit
+    research_needed = force_refresh or (bool(reasons) and not cache_hit)
+
+    def safe_label(value):
+        if not re.fullmatch(r"[\w +().-]{1,64}", value) or re.search(r"\d{8,}|serial|imei|token|(?:com|vn|org)\.", value, re.I):
+            return ""
+        if dev.get("serial") and str(dev["serial"]) in value:
+            return ""
+        return value
 
     # Strict PII-safe query allowlist: never include serial, user names, or banking apps
     sanitized_query_context = {
-        "brand": brand,
-        "model": model,
-        "os_family": os_family,
-        "android_release": android_release,
-        "sdk": sdk,
+        "brand": safe_label(brand),
+        "model": safe_label(model),
+        "os_family": safe_label(os_family),
+        "android_release": safe_label(android_release),
+        "sdk": sdk if isinstance(sdk, int) and 0 < sdk < 100 else None,
         "symptom": clean_symptom or None,
     }
 

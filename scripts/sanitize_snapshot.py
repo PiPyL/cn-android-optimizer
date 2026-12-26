@@ -143,6 +143,8 @@ def _sanitize_json_node(
         for k, v in node.items():
             k_str = str(k)
             kl = k_str.strip().lower()
+            if kl in {"binding", "evidence", "salt", "digest", "session"}:
+                continue
             out_key = (
                 _get_banking_placeholder(k_str, banking_map)
                 if redact_banking and k_str in banking_pkgs
@@ -211,6 +213,18 @@ def sanitize_content(
     """JSON-aware sanitizer: preserves valid JSON structure while redacting PII, user names, and banking apps."""
     secret_list = [s for s in (extra_secrets or []) if s and len(s) >= 4]
     banking_pkgs = _load_banking_packages() if redact_banking else []
+    if redact_banking:
+        # Keep documented system and messaging identifiers for troubleshooting.
+        # Unknown packages may identify banks, employers or private apps.
+        rules = json.loads(REDZONE_PATH.read_text(encoding="utf8"))
+        public = {p for group in ("google_fcm_core", "google_voice_apps", "messaging_core", "maps_and_car")
+                  for p in rules["app_categories"].get(group, [])}
+        public.update({"com.android.vending", "jp.co.c_miyabi.morelocales"})
+        found = set(re.findall(r"(?<![\w.])[a-zA-Z]\w*(?:\.[a-zA-Z]\w*)+\b", raw))
+        banking_pkgs = sorted(set(banking_pkgs) | {p for p in found - public
+                              if not p.startswith(("android.permission.", "secure.", "system.", "global.", "ro."))
+                              and not re.search(r"https://"+re.escape(p)+r"(?:/|\b)", raw)})
+        raw = re.sub(r"(?m)^\[(?:SESSION|EVIDENCE)\].*$", "[PRIVATE]", raw)
     banking_map: dict[str, str] = {}
     stripped = raw.lstrip()
     if stripped.startswith("{") or stripped.startswith("["):

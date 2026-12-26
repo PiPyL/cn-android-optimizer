@@ -105,6 +105,6 @@ If you use **Code → Download ZIP** on GitHub instead of `npx` or `git clone`:
     - **Ubuntu/Debian:** `sudo apt install android-tools-adb`
   - **Execution on Windows:** Use the generated Python runner `python <backup-dir>\run_plan.py apply` (and `rollback`) natively in PowerShell/CMD—no Git Bash or WSL required. On macOS/Linux (or Git Bash/WSL), either `./apply_optimization.sh` or `python3 run_plan.py apply` works.
 
-## On-Device Execution Without a PC (Advanced)
+## After an OTA
 
-The generated `apply_optimization.sh` and `rollback.sh` scripts use standard `adb shell` commands. If a user later wants to re-run commands after an OTA update without a computer, they can pair **Wireless Debugging** with **Shizuku + aShell** (or Termux + Shizuku `rish`) and run the inner shell commands directly on the phone.
+Use a new probe and session on a trusted computer. Bash launchers call Python 3.9+. Without a computer, use the phone-only checklist and leave debugging off. Never replay a previous bundle.

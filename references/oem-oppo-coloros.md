@@ -3,6 +3,12 @@
 - **Status:** `beta` (AOSP playbooks verified; verify every OEM-specific write via read-back on the live device)
 - **Detection signals:** `brand` in `{oppo, oneplus, realme}` or `ro.build.version.oplusrom` present.
 
+## Chinese labels and scope
+
+Search 设置 for Google 基础服务, 自启动管理, 允许后台活动, 通知与状态栏 and 睡眠待机优化. Check 关于本机 for ColorOS. Treat OxygenOS as a different ROM.
+
+Choose only relevant steps. For phone-only help, skip USB prerequisites and scripts. Keep manual undo notes. Confirm changes on the target build.
+
 ## 1. ADB Prerequisites & Quirks
 
 - **Required extra toggle:** In *Settings → Additional settings / System → Developer options*, enable both (otherwise `pm grant` and `settings put` fail with `SecurityException`):
@@ -28,7 +34,7 @@
 - **Breeno vs Google/Gemini:** ColorOS CN defaults voice/assistant hooks to Breeno (`com.heytap.speechassist` / `com.coloros.speechassist`). Use `probe.py` to check `role.ASSISTANT`, `VoiceInteractionService`, `RecognitionService`, and `com.google.android.tts` (`RECORD_AUDIO`) before switching to Google/Gemini.
 - **Android Auto:** Newer ColorOS 15/16/17 CN builds increasingly include Android Auto support, while older builds may lack the `SYSTEM` stub. Trust `probe.py`'s `android_auto_capability` check (`SYSTEM` flag on `gearhead`) before promising Android Auto fixes.
 
-## 4. Mandatory Manual UI Checklist (ColorOS CN)
+## 4. Symptom-specific manual UI Checklist (ColorOS CN)
 
 Present this checklist in the user's language:
 
@@ -40,17 +46,17 @@ Present this checklist in the user's language:
    - Lock 3–5 primary apps in **Recents** (tap `⋮` on the app card → **Lock**).
    - *(If using **App Cloner** on `User 999`, mirror these toggles for the cloned apps).*
 4. **Default Browser, NFC Wallet, App Market, Keyboard & Font:**
-   - *Settings → Apps → Default apps* → choose Chrome/Firefox/Brave; *Connection & sharing → NFC → Contactless payment* → select **Google Wallet**.
-   - Open *App info → App Market (`com.heytap.market` / `com.oppo.market`)* → clear **Open by default** and disable **Auto-update** (combine with `--fix-play-links`).
-   - *Settings → Additional settings / System → Keyboard & input method* → turn **OFF** **Secure keyboard** so password managers (1Password/Bitwarden) and third-party keyboards (Gboard) work in password fields.
+   - Check default apps. Leave the wallet and NFC role unchanged unless explicitly requested.
+   - Review 默认打开 for each app store and test both Play link types. Preserve store updates.
+   - Keep the secure keyboard for passwords. Review autofill separately with the owner.
    - If bold diacritics or non-CJK text misrender: *Themes / Display → Font* → switch to **Roboto** (or **Noto Sans**).
 5. **Ads, Telemetry, GPS & Battery Tweaks:**
    - *Settings → Privacy / Additional settings* → disable **User Experience Program**, **Content recommendations / Personalized ads**, and recommendations inside *File Manager / Themes / Music*.
-   - Turn **OFF** **RAM Expansion**, keep refresh rate on **Auto-select**, and enable **Smart charging**. If Google Maps drifts in cities, enable *Google Location Accuracy* and run `--fix-gps`.
-6. **Banking & Digital-ID Safety Exit:** Unplug USB cable, turn **OFF** **USB Debugging**, restore **Disable permission monitoring** to default if banking apps require it, turn **OFF** **Developer Options**, then reboot once.
+   - Turn **OFF** **RAM Expansion**, keep refresh rate on **Auto-select**, and enable **Smart charging**. If Google Maps drifts in cities, enable *Google Location Accuracy*.
+6. **Banking & Digital-ID Safety Exit:** Unplug USB cable, turn **OFF** **USB Debugging**, restore **Disable permission monitoring** to its previous state, turn **OFF** **Developer Options**, then reboot once.
 
 ## 5. Honest Hard Limits (Report Upfront)
 
 - **Autostart cap:** Some ColorOS CN builds enforce a strict 5-app cap in the UI Autostart list; combine UI Autostart for top-5 apps with ADB Doze/AppOps for the remaining core apps.
 - **Regional call/network lock & hardware bands:** Certain China-domestic OnePlus/realme units trigger a carrier region lock outside China, and missing physical 5G/4G modem bands cannot be added via ADB.
-- **CN System AI limits:** Built-in Breeno AI (Gallery AI, Notes/Call summary, screen-off wake word), Circle to Search, Google Timeline, global WearOS watches, and eSIM remain limited on CN ROMs, while the standalone **Google Gemini app** and **Google Maps/Android Auto voice** work normally.
+- Verify support on this build and test each requested feature separately. A system package alone does not establish working car projection.

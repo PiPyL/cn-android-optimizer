@@ -108,6 +108,7 @@
       "com.tencent.mm"
     ],
     "banking_and_payments": [
+      "com.vnid",
       "com.paypal.android.p2pmobile",
       "com.revolut.revolut",
       "com.transferwise.android",

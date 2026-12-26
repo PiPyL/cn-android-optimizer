@@ -3,6 +3,12 @@
 - **Status:** `beta` (AOSP playbooks verified; Xiaomi requires extra Security Settings ADB toggle)
 - **Detection signals:** `brand` in `{xiaomi, redmi, poco}` or `ro.miui.ui.version.name` / `ro.mi.os.version.name` present.
 
+## Chinese labels and scope
+
+Search 设置 for 谷歌基础服务, 账号与同步, 后台自启动, 省电策略, 无限制 and 通知与状态栏. Check 关于手机 or 我的设备 to distinguish MIUI from HyperOS.
+
+Choose only relevant steps. For phone-only help, skip USB prerequisites and scripts. Keep manual undo notes. Confirm changes on the target build.
+
 ## 1. ADB Prerequisites & Quirks (Extra Security Toggle Required)
 
 - Standard `USB Debugging` alone is not enough on HyperOS/MIUI CN because Xiaomi blocks `pm grant` and `settings put` with `SecurityException`.
@@ -30,7 +36,7 @@
 | `com.miui.home`, `com.mi.android.globallauncher` | Stock HyperOS/MIUI home screen launcher |
 | `com.miui.packageinstaller`, `com.lbe.security.miui` | System package installer and runtime permission manager |
 
-## 4. Mandatory Manual UI Checklist (HyperOS CN)
+## 4. Symptom-specific manual UI Checklist (HyperOS CN)
 
 1. **Enable Basic Google Services:** *Settings → Additional settings → Accounts & sync → Basic Google Services* → **ON**, then install Play Store from GetApps.
 2. **Fix Delayed Notifications (for Google Play Services + top messaging/banking apps):**
@@ -43,13 +49,13 @@
      - *Clear cache when device is locked* → **Never**.
      - *Turn off mobile data when device is locked* → **Never**.
 3. **Reduce System Ads, Telemetry & Store Hijacking:**
-   - *Settings → Fingerprints, face data, and screen lock → Authorization & revocation* → revoke **msa** and **System Daemon** (or opt into `--debloat-safe` to uninstall `com.miui.analytics` / `com.miui.daemon` on `--user 0`).
+   - Turn off recommendations in the app that shows ads. Keep system services and stores.
    - Disable *"Receive recommendations"* inside **Security**, **Themes**, **File Manager**, **Music**, and **Downloads**, and turn off *User Experience Program* & *Personalized ad recommendations* in *Settings → Privacy*.
-   - Open *App info → GetApps (`com.xiaomi.market` / `com.xiaomi.mipicks`)* → clear **Open by default** and disable auto-update (combine with `--fix-play-links`).
-4. **Secure Keyboard, Bold Diacritic Font, Locale & VoLTE:**
-   - *Settings → Additional settings → Languages & input → Manage keyboards* → turn **OFF** **Secure keyboard** so password managers (1Password/Bitwarden) and third-party keyboards work in password fields.
+   - Review 默认打开 for each app store and test both Play link types. Preserve store updates.
+4. **Keyboard, font and defaults**
+   - Keep the secure keyboard for passwords. Review autofill separately with the owner.
    - Fix bold diacritics / non-CJK font glitches (e.g. Facebook): open *Themes → Fonts* → search and apply **Roboto** (or **Noto Sans**).
-   - Non-Chinese app locale (optional): install **MoreLocale 2**, run `--grant-morelocale2`, and select the user's BCP-47 locale (e.g. `es-ES`, `pt-BR`, `vi-VN`, `id-ID`, `ru-RU`).
-   - VoLTE / VoWiFi: confirm VoLTE is provisioned by the carrier, then dial `*#*#86583#*#*` (VoLTE carrier check off) and `*#*#869434#*#*` (VoWiFi) in the stock Phone app.
-5. **Battery & GPS Tweaks:** Disable **Memory extension** (*Additional settings → Memory extension → Off*), enable **Optimized charging**. If Google Maps drifts in cities, enable *Google Location Accuracy*, set Maps to *No restrictions*, and run `--fix-gps`.
+   - Try the per-app language menu first. A phone-only checklist does not grant configuration permissions.
+   - Confirm VoLTE and VoWiFi support with the carrier. Do not dial engineering codes.
+5. **Battery & GPS Tweaks:** Disable **Memory extension** (*Additional settings → Memory extension → Off*), enable **Optimized charging**. If Google Maps drifts in cities, enable *Google Location Accuracy*, set Maps to *No restrictions*,.
 6. **Banking & Digital-ID Safety Exit:** Unplug USB cable, turn **OFF** *USB debugging (Security settings)*, *USB debugging*, and *Developer options*, then reboot once.
