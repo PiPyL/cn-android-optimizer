@@ -200,15 +200,17 @@ class SessionTests(unittest.TestCase):
                     rt.preflight(rows)
 
     def test_adb_resolves_shim_via_shutil_which(self):
-        ok = subprocess.CompletedProcess(args=[], returncode=0, stdout="SERIAL1\r\n", stderr="")
+        ok = subprocess.CompletedProcess(args=[], returncode=0, stdout=b"package:a\r\r\npackage:b\r\r\n", stderr=b"")
         with patch.object(rt.shutil, "which", return_value=r"C:\fake\adb.cmd"), \
              patch.object(rt.subprocess, "run", return_value=ok) as run_mock:
             out = rt.adb("get-serialno")
-        self.assertEqual(out, "SERIAL1\n")
+        self.assertEqual(out, "package:a\npackage:b\n")
+        self.assertEqual(out.splitlines(), ["package:a", "package:b"])
         self.assertEqual(run_mock.call_args[0][0], [r"C:\fake\adb.cmd", "get-serialno"])
 
         with patch.object(rt.shutil, "which", return_value=None), \
              patch.object(rt.subprocess, "run", return_value=ok) as run_mock:
             out = rt.adb("get-serialno")
-        self.assertEqual(out, "SERIAL1\n")
+        self.assertEqual(out, "package:a\npackage:b\n")
+        self.assertEqual(out.splitlines(), ["package:a", "package:b"])
         self.assertEqual(run_mock.call_args[0][0], ["adb", "get-serialno"])

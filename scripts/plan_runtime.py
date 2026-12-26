@@ -88,12 +88,14 @@ def require(cond, message):
 
 def adb(*args):
     try:
-        result = subprocess.run([shutil.which("adb") or "adb", *args], capture_output=True, timeout=30, encoding="utf-8", errors="replace")
+        result = subprocess.run([shutil.which("adb") or "adb", *args], capture_output=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise Blocked("ADB unavailable or timed out") from e
-    require(not result.returncode and not ERROR.search(result.stdout + "\n" + result.stderr)
-            and not result.stderr.strip(), "ADB rejected command or returned an error")
-    return result.stdout.replace("\r", "")
+    out = result.stdout.decode("utf-8", errors="replace").replace("\r", "")
+    err = result.stderr.decode("utf-8", errors="replace").replace("\r", "")
+    require(not result.returncode and not ERROR.search(out + "\n" + err)
+            and not err.strip(), "ADB rejected command or returned an error")
+    return out
 
 
 def shell(*args):
