@@ -2,6 +2,7 @@
 import datetime as dt
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -197,3 +198,17 @@ class SessionTests(unittest.TestCase):
             with patch.object(rt, "packages", side_effect=rt.Blocked("list failed")):
                 with self.assertRaises(rt.Blocked):
                     rt.preflight(rows)
+
+    def test_adb_resolves_shim_via_shutil_which(self):
+        ok = subprocess.CompletedProcess(args=[], returncode=0, stdout="SERIAL1\r\n", stderr="")
+        with patch.object(rt.shutil, "which", return_value=r"C:\fake\adb.cmd"), \
+             patch.object(rt.subprocess, "run", return_value=ok) as run_mock:
+            out = rt.adb("get-serialno")
+        self.assertEqual(out, "SERIAL1\n")
+        self.assertEqual(run_mock.call_args[0][0], [r"C:\fake\adb.cmd", "get-serialno"])
+
+        with patch.object(rt.shutil, "which", return_value=None), \
+             patch.object(rt.subprocess, "run", return_value=ok) as run_mock:
+            out = rt.adb("get-serialno")
+        self.assertEqual(out, "SERIAL1\n")
+        self.assertEqual(run_mock.call_args[0][0], ["adb", "get-serialno"])

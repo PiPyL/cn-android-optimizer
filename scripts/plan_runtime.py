@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -87,7 +88,7 @@ def require(cond, message):
 
 def adb(*args):
     try:
-        result = subprocess.run(["adb", *args], capture_output=True, timeout=30, encoding="utf-8", errors="replace")
+        result = subprocess.run([shutil.which("adb") or "adb", *args], capture_output=True, timeout=30, encoding="utf-8", errors="replace")
     except (OSError, subprocess.TimeoutExpired) as e:
         raise Blocked("ADB unavailable or timed out") from e
     require(not result.returncode and not ERROR.search(result.stdout + "\n" + result.stderr)
