@@ -1,11 +1,12 @@
 import Link from 'next/link';
-import { AlertTriangle, ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, ShieldCheck, Star } from 'lucide-react';
 import { OEM_SPECS } from '@/data/oems';
 import { getDictionary } from '@/i18n';
 import { formatOemTitle } from '@/lib/markdown';
 import {
   LAST_VERIFIED,
   OEM_SLUGS,
+  REPO_URL,
   SITE_NAME,
   SITE_URL,
   landingPath,
@@ -105,7 +106,7 @@ export function OemGuideView({ locale, slug }: OemGuideViewProps) {
       <JsonLd data={articleSchema} />
       <JsonLd data={breadcrumbSchema} />
 
-      <SiteHeader locale={locale} nav={t.nav} currentOemSlug={slug} />
+      <SiteHeader locale={locale} nav={t.nav} currentOemSlug={slug} starLabel={t.starSection.primaryCta} />
 
       <main className="py-10 sm:py-14">
         <div className="site-container">
@@ -157,6 +158,7 @@ export function OemGuideView({ locale, slug }: OemGuideViewProps) {
               markdownUrl={mdUrl}
               markdownPath={mdPath}
               labels={t.pageActions}
+              includeGuideContext
             />
           </div>
 
@@ -335,6 +337,37 @@ export function OemGuideView({ locale, slug }: OemGuideViewProps) {
             </p>
           </section>
 
+          <section
+            className="surface-panel mt-6 flex min-w-0 flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+            style={{ borderColor: 'var(--line-strong)' }}
+          >
+            <div className="flex min-w-0 items-start gap-3">
+              <Star
+                className="mt-0.5 h-5 w-5 shrink-0"
+                strokeWidth={1.75}
+                style={{ color: 'var(--accent-text)' }}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold" style={{ color: 'var(--ink)' }}>
+                  {t.starSection.heading}
+                </h2>
+                <p className="mt-1 text-sm" style={{ color: 'var(--ink-2)' }}>
+                  {t.starSection.oemCompactBody}
+                </p>
+              </div>
+            </div>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary shrink-0"
+            >
+              <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>{t.starSection.primaryCta}</span>
+            </a>
+          </section>
+
           <section className="mt-12 border-t pt-8" style={{ borderColor: 'var(--line)' }}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-lg font-semibold" style={{ color: 'var(--ink)' }}>
@@ -368,7 +401,7 @@ export function OemGuideView({ locale, slug }: OemGuideViewProps) {
         </div>
       </main>
 
-      <SiteFooter locale={locale} footer={t.footer} currentOemSlug={slug} />
+      <SiteFooter locale={locale} footer={t.footer} currentOemSlug={slug} starLabel={t.starSection.primaryCta} />
     </>
   );
 }

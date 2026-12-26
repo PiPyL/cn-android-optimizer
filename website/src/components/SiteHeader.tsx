@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, Globe, Menu, X, ArrowUpRight } from 'lucide-react';
+import { ChevronDown, Globe, Menu, Star, X } from 'lucide-react';
 import type { LocaleDictionary } from '@/i18n/types';
 import {
   LOCALE_NATIVE_NAME,
@@ -20,9 +20,10 @@ interface SiteHeaderProps {
   locale: Locale;
   nav: LocaleDictionary['nav'];
   currentOemSlug?: OemSlug;
+  starLabel?: string;
 }
 
-export function SiteHeader({ locale, nav, currentOemSlug }: SiteHeaderProps) {
+export function SiteHeader({ locale, nav, currentOemSlug, starLabel }: SiteHeaderProps) {
   const [langOpen, setLangOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
@@ -196,10 +197,17 @@ export function SiteHeader({ locale, nav, currentOemSlug }: SiteHeaderProps) {
             href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-ghost hidden sm:inline-flex"
+            title={nav.starAria}
+            className="btn-secondary hidden whitespace-nowrap !px-3 !text-xs sm:inline-flex"
           >
-            <span>{nav.github}</span>
-            <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <Star
+              className="h-3.5 w-3.5 shrink-0"
+              strokeWidth={1.75}
+              style={{ color: 'var(--accent-text)' }}
+              aria-hidden="true"
+            />
+            <span>{nav.starShort}</span>
+            <span className="sr-only"> (GitHub)</span>
           </a>
 
           <button
@@ -245,8 +253,8 @@ export function SiteHeader({ locale, nav, currentOemSlug }: SiteHeaderProps) {
               className="flex min-h-[44px] items-center justify-between rounded-[6px] px-3 text-base font-medium"
               style={{ color: 'var(--accent-text)' }}
             >
-              <span>{nav.github}</span>
-              <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{starLabel ?? nav.starShort}</span>
+              <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             </a>
           </nav>
         </div>

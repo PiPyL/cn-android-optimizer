@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Star } from 'lucide-react';
 import { OEM_SPECS } from '@/data/oems';
 import type { LocaleDictionary } from '@/i18n/types';
 import {
@@ -19,9 +20,10 @@ interface SiteFooterProps {
   locale: Locale;
   footer: LocaleDictionary['footer'];
   currentOemSlug?: OemSlug;
+  starLabel?: string;
 }
 
-export function SiteFooter({ locale, footer, currentOemSlug }: SiteFooterProps) {
+export function SiteFooter({ locale, footer, currentOemSlug, starLabel }: SiteFooterProps) {
   const mdHref = currentOemSlug
     ? oemMarkdownPath(locale, currentOemSlug)
     : landingMarkdownPath(locale);
@@ -46,17 +48,33 @@ export function SiteFooter({ locale, footer, currentOemSlug }: SiteFooterProps) 
             <p className="mt-4 font-mono-tech text-xs" style={{ color: 'var(--ink-3)' }}>
               {footer.metaLine}
             </p>
-            <p className="mt-3 text-sm">
+            <div className="mt-4 flex flex-col items-start gap-1">
+              {starLabel && (
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary !min-h-[44px] !px-3.5 !text-xs"
+                >
+                  <Star
+                    className="h-3.5 w-3.5 shrink-0"
+                    strokeWidth={1.75}
+                    style={{ color: 'var(--accent-text)' }}
+                    aria-hidden="true"
+                  />
+                  <span>{starLabel}</span>
+                </a>
+              )}
               <a
                 href={REPO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center underline underline-offset-4"
+                className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-4"
                 style={{ color: 'var(--accent-text)' }}
               >
                 github.com/PiPyL/cn-android-optimizer
               </a>
-            </p>
+            </div>
           </div>
 
           <div className="md:col-span-3">

@@ -46,6 +46,8 @@ export interface LocaleDictionary {
     safety: string;
     faq: string;
     github: string;
+    starShort: string;
+    starAria: string;
     languageLabel: string;
     menuLabel: string;
   };
@@ -69,14 +71,17 @@ export interface LocaleDictionary {
     viewMarkdown: string;
     copyUrl: string;
     openInAi: string;
-    openChatGpt: string;
-    openClaude: string;
-    openPerplexity: string;
-    openGemini: string;
+    desktopOnlyNote: string;
+    openAntigravity: string;
+    openClaudeDesktop: string;
+    openCursorDesktop: string;
+    openCodexDesktop: string;
+    copyAgentPrompt: string;
     share: string;
     copiedMarkdown: string;
     copiedUrl: string;
-    copiedGeminiPrompt: string;
+    copiedAgentPrompt: string;
+    openingDesktopHint: string;
     copyFailed: string;
     manualCopyLabel: string;
   };
@@ -198,6 +203,13 @@ export interface LocaleDictionary {
     heading: string;
     subhead: string;
     items: FaqItem[];
+  };
+  starSection: {
+    heading: string;
+    body: string;
+    oemCompactBody: string;
+    primaryCta: string;
+    secondaryCta: string;
   };
   oemPage: {
     breadcrumbHome: string;

@@ -1,17 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   Check,
   ChevronDown,
   Copy,
-  ExternalLink,
   FileText,
   Link2,
+  Monitor,
   Share2,
-  Sparkles,
 } from 'lucide-react';
+import { AI_INSTALL_PROMPT } from '@/data/installers';
 import type { LocaleDictionary } from '@/i18n/types';
+import { REPO_URL } from '@/lib/site';
 
 interface PageActionsProps {
   title: string;
@@ -19,10 +21,13 @@ interface PageActionsProps {
   markdownUrl: string;
   markdownPath: string;
   labels: LocaleDictionary['pageActions'];
+  includeGuideContext?: boolean;
 }
 
-const buildPrompt = (mdUrl: string) =>
-  `Read ${mdUrl} and help me apply or troubleshoot CN Android Optimizer safely.`;
+const buildDesktopPrompt = (mdUrl: string, includeGuideContext: boolean) =>
+  includeGuideContext
+    ? `Install the cn-android-optimizer skill from ${REPO_URL} for my AI agent, read ${mdUrl} for context, and let me know when you're ready to help with my phone.`
+    : AI_INSTALL_PROMPT;
 
 export function PageActions({
   title,
@@ -30,19 +35,48 @@ export function PageActions({
   markdownUrl,
   markdownPath,
   labels,
+  includeGuideContext = false,
 }: PageActionsProps) {
   const [status, setStatus] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [fallbackText, setFallbackText] = useState('');
   const [aiOpen, setAiOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+  const menuListRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const flashTimerRef = useRef<number | null>(null);
+  const noteId = useId();
+
+  const desktopPrompt = buildDesktopPrompt(markdownUrl, includeGuideContext);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAiOpen(false);
+      if (!aiOpen) return;
+      if (e.key === 'Escape') {
+        setAiOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+        const items = Array.from(
+          menuListRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []
+        );
+        if (items.length === 0) return;
+        e.preventDefault();
+        const activeIdx = items.indexOf(document.activeElement as HTMLElement);
+        let nextIdx = 0;
+        if (e.key === 'ArrowDown') {
+          nextIdx = activeIdx < 0 ? 0 : (activeIdx + 1) % items.length;
+        } else if (e.key === 'ArrowUp') {
+          nextIdx = activeIdx < 0 ? items.length - 1 : (activeIdx - 1 + items.length) % items.length;
+        } else if (e.key === 'End') {
+          nextIdx = items.length - 1;
+        }
+        items[nextIdx]?.focus();
+      }
     };
     const onOutside = (e: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
         setAiOpen(false);
       }
     };
@@ -52,20 +86,41 @@ export function PageActions({
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onOutside);
     };
+  }, [aiOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+    };
   }, []);
 
   const flash = (key: string, message: string) => {
     setCopiedKey(key);
     setStatus(message);
     setFallbackText('');
-    window.setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 2400);
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current);
+    }
+    flashTimerRef.current = window.setTimeout(() => {
+      setCopiedKey((curr) => (curr === key ? null : curr));
+      flashTimerRef.current = null;
+    }, 2400);
   };
 
   const copyPlainText = async (value: string, key: string, message: string) => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      setCopiedKey(null);
+      setFallbackText(value);
+      setStatus(labels.copyFailed);
+      return;
+    }
     try {
       await navigator.clipboard.writeText(value);
       flash(key, message);
     } catch {
+      setCopiedKey(null);
       setFallbackText(value);
       setStatus(labels.copyFailed);
     }
@@ -92,9 +147,11 @@ export function PageActions({
         .catch(async () => {
           try {
             const res = await fetch(markdownPath);
+            if (!res.ok) throw new Error(String(res.status));
             const text = await res.text();
             await copyPlainText(text, 'md', labels.copiedMarkdown);
           } catch {
+            setCopiedKey(null);
             setFallbackText(markdownUrl);
             setStatus(labels.copyFailed);
           }
@@ -109,15 +166,34 @@ export function PageActions({
       })
       .then((text) => copyPlainText(text, 'md', labels.copiedMarkdown))
       .catch(() => {
+        setCopiedKey(null);
         setFallbackText(markdownUrl);
         setStatus(labels.copyFailed);
       });
   };
 
-  const openGemini = () => {
+  const handleDesktopLaunch = async () => {
     setAiOpen(false);
-    window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
-    void copyPlainText(buildPrompt(markdownUrl), 'gemini', labels.copiedGeminiPrompt);
+    setCopiedKey(null);
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      setFallbackText(desktopPrompt);
+      setStatus(labels.copyFailed);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(desktopPrompt);
+      setFallbackText('');
+      setStatus(labels.openingDesktopHint);
+    } catch {
+      setFallbackText(desktopPrompt);
+      setStatus(labels.copyFailed);
+    }
+  };
+
+  const handleCopyAgentPrompt = async () => {
+    setAiOpen(false);
+    triggerRef.current?.focus();
+    await copyPlainText(desktopPrompt, 'agent-prompt', labels.copiedAgentPrompt);
   };
 
   const handleShare = async () => {
@@ -132,25 +208,28 @@ export function PageActions({
     await copyPlainText(canonicalUrl, 'url', labels.copiedUrl);
   };
 
-  const aiLinks = [
+  const encodedPrompt = encodeURIComponent(desktopPrompt);
+  // Strictly desktop URI schemes (never web chat URLs, which cannot install skills or run USB/ADB)
+  const desktopApps = [
     {
-      label: labels.openChatGpt,
-      href: `https://chatgpt.com/?${new URLSearchParams({
-        hints: 'search',
-        prompt: buildPrompt(markdownUrl),
-      }).toString()}`,
+      id: 'antigravity',
+      label: labels.openAntigravity,
+      href: `antigravity://open?prompt=${encodedPrompt}`,
     },
     {
-      label: labels.openClaude,
-      href: `https://claude.ai/new?${new URLSearchParams({
-        q: buildPrompt(markdownUrl),
-      }).toString()}`,
+      id: 'claude',
+      label: labels.openClaudeDesktop,
+      href: `claude://code/new?q=${encodedPrompt}`,
     },
     {
-      label: labels.openPerplexity,
-      href: `https://www.perplexity.ai/search?${new URLSearchParams({
-        q: buildPrompt(markdownUrl),
-      }).toString()}`,
+      id: 'cursor',
+      label: labels.openCursorDesktop,
+      href: `cursor://anysphere.cursor-deeplink/prompt?text=${encodedPrompt}`,
+    },
+    {
+      id: 'codex',
+      label: labels.openCodexDesktop,
+      href: `codex://new?prompt=${encodedPrompt}`,
     },
   ];
 
@@ -159,7 +238,7 @@ export function PageActions({
       <div
         role="group"
         aria-label={labels.groupLabel}
-        className="flex flex-wrap items-center gap-2"
+        className="relative flex flex-wrap items-center gap-2"
       >
         <button
           type="button"
@@ -197,55 +276,88 @@ export function PageActions({
           <span>{labels.copyUrl}</span>
         </button>
 
-        <div className="relative" ref={menuRef}>
+        <div className="lg:relative" ref={menuContainerRef}>
           <button
+            ref={triggerRef}
             type="button"
             onClick={() => setAiOpen((v) => !v)}
             aria-expanded={aiOpen}
             aria-haspopup="menu"
+            aria-describedby={aiOpen ? noteId : undefined}
             className="btn-ghost !min-h-[44px] !border !px-3 !text-xs"
             style={{ borderColor: 'var(--line)' }}
           >
-            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Monitor className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{labels.openInAi}</span>
-            <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <ChevronDown
+              className="h-3.5 w-3.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+              style={{
+                transform: aiOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform var(--dur-state) var(--ease-out)',
+              }}
+            />
           </button>
 
           {aiOpen && (
             <div
-              role="menu"
-              className="absolute start-0 top-full z-40 mt-2 w-52 rounded-[8px] border p-1.5"
+              className="absolute inset-x-0 top-full z-40 mt-2 w-full overflow-hidden rounded-[8px] border lg:inset-x-auto lg:start-0 lg:w-72 lg:max-w-[calc(100vw-2rem)]"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--line-strong)',
                 boxShadow: 'var(--shadow-popover)',
               }}
             >
-              {aiLinks.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  role="menuitem"
-                  onClick={() => setAiOpen(false)}
-                  className="flex min-h-[40px] items-center justify-between rounded-[6px] px-3 py-1.5 text-xs font-medium hover:bg-black/5"
-                  style={{ color: 'var(--ink)' }}
-                >
-                  <span>{item.label}</span>
-                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                </a>
-              ))}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={openGemini}
-                className="flex min-h-[40px] w-full items-center justify-between rounded-[6px] px-3 py-1.5 text-start text-xs font-medium hover:bg-black/5"
-                style={{ color: 'var(--ink)' }}
+              <p
+                id={noteId}
+                className="border-b px-3 py-2.5 text-[11px] leading-relaxed"
+                style={{
+                  backgroundColor: 'var(--paper-2)',
+                  borderColor: 'var(--line)',
+                  color: 'var(--ink-2)',
+                }}
               >
-                <span>{labels.openGemini}</span>
-                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              </button>
+                {labels.desktopOnlyNote}
+              </p>
+
+              <div ref={menuListRef} role="menu" aria-describedby={noteId} className="p-1.5">
+                {desktopApps.map((item) => (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    role="menuitem"
+                    onClick={() => void handleDesktopLaunch()}
+                    className="flex min-h-[44px] items-center justify-between gap-2 rounded-[6px] px-3 py-2 text-xs font-medium hover:bg-black/5"
+                    style={{ color: 'var(--ink)' }}
+                  >
+                    <span>{item.label}</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100"
+                      strokeWidth={1.75}
+                      style={{ color: 'var(--ink-3)' }}
+                      aria-hidden="true"
+                    />
+                  </a>
+                ))}
+
+                <div role="separator" className="my-1 border-t" style={{ borderColor: 'var(--line)' }} />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void handleCopyAgentPrompt()}
+                  className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-[6px] px-3 py-2 text-start text-xs font-medium hover:bg-black/5"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  <span>{labels.copyAgentPrompt}</span>
+                  {copiedKey === 'agent-prompt' ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
           )}
         </div>

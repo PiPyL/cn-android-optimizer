@@ -125,6 +125,12 @@ export function renderLandingMarkdown(locale: Locale): string {
     `## ${t.faqSection.heading}`,
     '',
     ...t.faqSection.items.flatMap((f) => [`### ${f.question}`, '', f.answer, '']),
+    `## ${t.starSection.heading}`,
+    '',
+    t.starSection.body,
+    '',
+    `- [${t.starSection.primaryCta}](${REPO_URL})`,
+    `- [${t.starSection.secondaryCta}](${REPO_URL}/issues)`,
   ];
   return `${lines.join('\n').trim()}\n`;
 }
@@ -210,6 +216,12 @@ export function renderOemMarkdown(locale: Locale, slug: OemSlug): string {
     `## ${t.oemPage.exitGateTitle}`,
     '',
     t.oemPage.exitGateBody,
+    '',
+    `## ${t.starSection.heading}`,
+    '',
+    t.starSection.oemCompactBody,
+    '',
+    `- [${t.starSection.primaryCta}](${REPO_URL})`,
     ''
   );
 

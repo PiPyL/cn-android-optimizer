@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, MessageSquare, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, MessageSquare, ShieldCheck, Star } from 'lucide-react';
 import { CORE_ECOSYSTEM, OEM_SPECS, SIMULATOR_OEM_ORDER } from '@/data/oems';
 import { getDictionary } from '@/i18n';
 import {
@@ -75,7 +75,7 @@ export function LandingPageView({ locale }: LandingPageViewProps) {
       <JsonLd data={websiteSchema} />
       <JsonLd data={softwareSchema} />
 
-      <SiteHeader locale={locale} nav={t.nav} />
+      <SiteHeader locale={locale} nav={t.nav} starLabel={t.starSection.primaryCta} />
 
       <main>
         {/* 1. HERO: Asymmetric Grid + Plain-Language Chat-to-Safe-Action Card */}
@@ -657,9 +657,60 @@ export function LandingPageView({ locale }: LandingPageViewProps) {
             </div>
           </div>
         </section>
+        {/* 9. OPEN-SOURCE SUPPORT: GITHUB STAR CALLOUT */}
+        <section id="support" className="section-band">
+          <div className="site-container">
+            <div
+              className="surface-panel flex min-w-0 flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between"
+              style={{ borderColor: 'var(--accent-border)', backgroundColor: 'var(--surface)' }}
+            >
+              <div className="flex min-w-0 items-start gap-4">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--accent-border)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  <Star className="h-5 w-5" strokeWidth={1.75} />
+                </span>
+                <div className="min-w-0 max-w-2xl">
+                  <h2 className="text-xl font-semibold sm:text-2xl" style={{ color: 'var(--ink)' }}>
+                    {t.starSection.heading}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed sm:text-base" style={{ color: 'var(--ink-2)' }}>
+                    {t.starSection.body}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary"
+                >
+                  <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t.starSection.primaryCta}</span>
+                </a>
+                <a
+                  href={`${REPO_URL}/issues`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary"
+                >
+                  {t.starSection.secondaryCta}
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
-      <SiteFooter locale={locale} footer={t.footer} />
+      <SiteFooter locale={locale} footer={t.footer} starLabel={t.starSection.primaryCta} />
     </>
   );
 }
