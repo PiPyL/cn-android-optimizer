@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.env*.local
+render-check/
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+/dist/
+.vinext/
+.cloudflare/
+
+.env
+.env.*
