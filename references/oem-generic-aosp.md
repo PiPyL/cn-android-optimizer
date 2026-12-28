@@ -18,17 +18,18 @@ Choose only relevant steps. For phone-only help, skip USB prerequisites and scri
 
 Because smaller CN ROMs vary widely across firmware builds and lack exhaustive community package audits:
 
-1. **Apply ONLY Tier-1 standard AOSP fixes** (zero OEM-specific `settings put system` guesses, zero package uninstalls/disables):
+1. **Unlock Developer options (USB mode only):** *Settings → About phone* (*设置 → 关于手机*) → tap **Build number** (*版本号*) 7 times, then enable **USB debugging** (*USB 调试*) in *Developer options* (*开发者选项*).
+2. **Apply ONLY Tier-1 standard AOSP fixes** (zero OEM-specific `settings put system` guesses, zero package uninstalls/disables):
    - Doze whitelist (`<= 18` core apps: `gms`, `gsf`, core messaging, primary banking).
    - `appops` (`RUN_IN_BACKGROUND`, `RUN_ANY_IN_BACKGROUND`, `WAKE_LOCK` = `allow` on `--user 0`) and `am set-standby-bucket --user 0 <pkg> active`.
    - Dynamic voice/assistant discovery (`cmd package query-services`) + `RECORD_AUDIO` grant for `com.google.android.tts` & `com.google.android.googlequicksearchbox` when installed.
    - Start with battery measurements. Keep scans and existing limits unless separately approved.
    - Optional regional app localization via **MoreLocale 2** (`CHANGE_CONFIGURATION`) when the ROM only ships English/Chinese (common on Nubia MyOS & Lenovo ZUI).
-2. **Verify everything with Read-Back:** Report any setting rejected or reverted by the OEM.
+3. **Verify everything with Read-Back:** Report any setting rejected or reverted by the OEM.
 
 ## 3. Generic CN ROM Manual UI Checklist
 
-Guide the user to locate these 5 universal switches in their phone's Settings:
+Guide the user to locate these 6 universal switches in their phone's Settings:
 
 1. **Enable Google Basic Services** (*Settings → Google / Advanced features / Users & accounts*).
 2. **Allow Autostart & Background Running** (*Battery / App management*) for **Google Play Services** and core chat/banking apps; disable *"Pause app activity if unused"*.

@@ -10,6 +10,63 @@ Use one relevant section. Answer in the owner's language. Vietnamese examples be
 4. Tin chỉ về khi mở ứng dụng thì kiểm tra mạng nền, chế độ tiết kiệm pin, ứng dụng bị buộc dừng, 自启动 và 后台运行. Cho phép từng ứng dụng bị lỗi. Chỉ sau đó cân nhắc --only-apps com.zing.zalo. Xem tác động của Doze cho các hồ sơ khác. Các quyền RUN_IN_BACKGROUND, RUN_ANY_IN_BACKGROUND và WAKE_LOCK cùng mức chờ được kiểm tra riêng. Mức 5 là miễn trừ, 10 là hoạt động. Chúng không chứng minh tin đã tới.
 5. Với SMS OTP, kiểm tra sóng, SIM nhận tin, bộ lọc spam và nhà mạng. Với thông báo số dư, kiểm tra đăng ký dịch vụ và kênh ứng dụng. Không yêu cầu chuyển tiền, mã OTP, mật khẩu hoặc ảnh số dư để thử. Với bản nhân đôi, chỉnh thủ công trong đúng hồ sơ.
 
+## Notification workflow
+
+Use only the symptom the owner reports. Run commands on the host from the skill directory. Replace bracketed inputs with confirmed values and keep the work directory private. Translate the result into the owner's language. Show exact observed labels verbatim. English and Vietnamese are the built-in CLI text choices.
+
+| Symptom | First check |
+|---|---|
+| delay | Compare locked and awake. Look for a stopped app, background data, battery limits and OEM launch restrictions. |
+| call | Separate a late call from an on-time call with no sound or no answer controls. Check the incoming channel, banner, ringtone and full-screen access on Android 14+. |
+| silent | Check the specific conversation, channel sound, Do Not Disturb and lock screen. Leave battery policy alone unless delivery is delayed too. |
+| overnight | Compare unplugged periods. Check the OEM sleep schedule and network cutoffs before considering device-wide changes. |
+| bank | Confirm push enrollment and the relevant alert category privately. Never initiate a transaction for testing. |
+| sms | Check the receiving SIM, carrier and filters. Do not run an app optimization for an SMS problem. |
+
+For Vietnam use com.zing.zalo for Zalo and com.facebook.orca for Messenger. Confirm bank packages on the phone, including com.mbmobile, com.VCB or vn.com.techcombank.bb.app. The [catalog](safety-redzone.json) also covers WhatsApp, Signal, Telegram, LINE and regional banks and wallets. For an unlisted app use its exact installed package, including capitalization. Do not guess package identity from a similar name. Use the same approach in every country.
+
+### Diagnose one app at a time
+
+Without a cable, choose the matching family from vivo_originos, oppo_coloros, xiaomi_hyperos, honor_magicos or generic_aosp. Provide the API level only if known. Omit --labels when the owner has not supplied visible Settings labels.
+
+~~~bash
+python3 scripts/notification_guide.py --family xiaomi_hyperos --app com.zing.zalo --symptom delay --lang vi --labels "后台自启动" "无限制"
+~~~
+
+With authorized USB, first follow the setup in [SKILL.md](../SKILL.md). Use --apps for additional packages. The probe reports unavailable owner apps separately so other apps remain diagnosable.
+
+~~~bash
+python3 scripts/probe.py --redact-serial --apps com.zing.zalo,com.facebook.orca --out "<work-dir>/probe.json"
+python3 scripts/notification_guide.py --probe "<work-dir>/probe.json" --app com.zing.zalo --symptom call --lang vi
+~~~
+
+- Inspect notifications.system and notifications.apps in the private probe. A channel with low importance or no sound is a clue. Call classification uses recognizable names and IDs and may miss localized or truncated channels. An AppOp alone cannot establish effective full-screen access. Treat absent fields, null, UID ambiguity and unreadable lists as unresolved. Do not assume Play services or a particular push provider is required by every app.
+- For live guidance ask the owner to open Settings for that app and confirm its name. Only with consent add --screen --confirm-settings-app. The reader uses an allowlist of Settings packages and filters hierarchy labels on the phone. A recognized label does not establish switch state or identify the app. If unavailable, use --labels with owner-confirmed text or a cropped, redacted Settings image. Never automate taps or collect screen dumps. Use --done notify power to advance past checks the owner has completed.
+- For proven background delays, preview --only-apps com.zing.zalo,com.facebook.orca or the exact requested packages. Never include a clone. --symptom and --lang customize guidance. After approval use the usual runner. A skipped or failed package needs its own follow-up. A changed model, build, profile or shell identity blocks the session. A failed write can leave partial state. Keep the journal.
+- If settings already match, check the OEM profile, app mute rules, network and push service. [Android idle exemptions](https://developer.android.com/training/monitoring-device-state/doze-standby) are partial. Do not disable power management or security services.
+
+### Measure real delivery
+
+Use one new file per phone and ROM build. Run init once. Use a second device for a harmless test. Capture the before trial, repeat after a single change, then after reboot. Compare the same sender, observation window, network and lock duration. For idle testing unplug the phone and wait 10–15 minutes before sending. Use overnight trials for overnight complaints. Test clones manually with --profile clone. Record only real observations.
+
+~~~bash
+python3 scripts/notification_trials.py init --file "<work-dir>/trials.json" --model "<model>" --build "<build>"
+python3 scripts/notification_trials.py record --file "<work-dir>/trials.json" --app com.zing.zalo --phase before --event message --network wifi --state locked --window 60 --outcome received --delay <seconds>
+python3 scripts/notification_trials.py summary --file "<work-dir>/trials.json"
+~~~
+
+- Use --phase before or after, --network wifi or mobile, --state awake, locked, reboot or overnight. The window is the number of seconds observed after sending. Record received with elapsed seconds, after-open if only seen upon opening, or missed without --delay when the window expires. Record each trial once, including failures.
+- For --event call use --ring yes/no, --buttons yes/no and --answered yes/no, replacing each with the actual yes or no. Measure time to the first sign. A silent call with visible controls is received with --ring no. For --event bank, use only normal owner-observed events with debugging off. Omit delay when the actual send time is unknown. Never record message text, amount, code, account, sender or phone number.
+- For an optional USB timing cross-check on a supported chat app only, run the command below and ask the sender to send one harmless message on the ready signal. Ensure both clocks are synchronized. Compare using a timestamp with time zone from the sender. A timestamp can be an unrelated update. Accept only a uniquely confirmed match. If uncertain, empty or inaccessible, mark the USB observation inconclusive and use manual timing. Sampling may miss short-lived posts. USB charging changes sleep behavior.
+
+~~~bash
+python3 scripts/notification_trials.py watch --probe "<work-dir>/probe.json" --app com.facebook.orca --seconds 60
+~~~
+
+For a confirmed match use record with --source android --event message --outcome received --sent "<ISO-8601 with offset>" --posted "<candidate UTC timestamp>" --confirm-match in place of --delay. This measures posting, not ringing or visibility. The private trial file stores elapsed time without absolute send or post timestamps. No automatic upload.
+
+Lead with direct receipts over attempts. Report after-open and missed separately, then the median and maximum of timed direct receipts and the number measured. Separate Android post timestamps from owner observations. Never infer a delivery rate from confirmed posts alone. A lower median alongside more misses is inconclusive. Unknown before, reboot or overnight results remain pending.
+
 ## Ngân hàng, VNeID, ví và NFC
 
 Hỏi mã lỗi đã che thông tin cá nhân. Nếu [Vietcombank báo 91822](https://digibankm5.vietcombank.com.vn/get_file/ibomni/html/thong-bao-dau-hieu-tiem-an-rui-ro-bao-mat-and.html), ngắt kết nối ADB và tắt gỡ lỗi USB. Khôi phục thiết lập bảo mật của hãng, tắt gỡ lỗi không dây và thử lại. Với lỗi khác tra hướng dẫn chính thức của đúng đơn vị. Không ẩn root, vượt kiểm tra toàn vẹn, xóa dữ liệu hoặc đặt lại sinh trắc học.

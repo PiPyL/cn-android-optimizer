@@ -11,6 +11,7 @@ Choose only relevant steps. For phone-only help, skip USB prerequisites and scri
 
 ## 1. ADB Prerequisites & Quirks (Extra Security Toggle Required)
 
+- **Unlock Developer options:** *Settings → My device → Detailed info and specs* (*设置 → 我的设备 → 全部参数与信息*) → tap **OS version** (*OS 版本* / *MIUI version*) 7 times.
 - Standard `USB Debugging` alone is not enough on HyperOS/MIUI CN because Xiaomi blocks `pm grant` and `settings put` with `SecurityException`.
 - In *Settings → Additional settings → Developer options*, enable both:
   1. **USB debugging**
@@ -57,5 +58,5 @@ Choose only relevant steps. For phone-only help, skip USB prerequisites and scri
    - Fix bold diacritics / non-CJK font glitches (e.g. Facebook): open *Themes → Fonts* → search and apply **Roboto** (or **Noto Sans**).
    - Try the per-app language menu first. A phone-only checklist does not grant configuration permissions.
    - Confirm VoLTE and VoWiFi support with the carrier. Do not dial engineering codes.
-5. **Battery & GPS Tweaks:** Disable **Memory extension** (*Additional settings → Memory extension → Off*), enable **Optimized charging**. If Google Maps drifts in cities, enable *Google Location Accuracy*, set Maps to *No restrictions*,.
+5. **Battery & GPS Tweaks:** Disable **Memory extension** (*Additional settings → Memory extension → Off*), enable **Optimized charging**. If Google Maps drifts in cities, enable *Google Location Accuracy*, set Maps to *No restrictions*.
 6. **Banking & Digital-ID Safety Exit:** Unplug USB cable, turn **OFF** *USB debugging (Security settings)*, *USB debugging*, and *Developer options*, then reboot once.

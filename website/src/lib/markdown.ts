@@ -125,6 +125,12 @@ export function renderLandingMarkdown(locale: Locale): string {
     `## ${t.faqSection.heading}`,
     '',
     ...t.faqSection.items.flatMap((f) => [`### ${f.question}`, '', f.answer, '']),
+    `## ${t.starSection.heading}`,
+    '',
+    t.starSection.body,
+    '',
+    `- [${t.starSection.primaryCta}](${REPO_URL})`,
+    `- [${t.starSection.secondaryCta}](${REPO_URL}/issues)`,
   ];
   return `${lines.join('\n').trim()}\n`;
 }
@@ -196,6 +202,7 @@ export function renderOemMarkdown(locale: Locale, slug: OemSlug): string {
     `## ${t.oemPage.cliTitle}`,
     '',
     '```bash',
+    '# Optional Android 11+ Wireless Debugging (trusted Wi-Fi): adb pair <ip>:<pair-port> <pairing-code> && adb connect <ip>:<port>',
     'python3 scripts/probe.py --out work/probe.json --redact-serial',
     `python3 scripts/generate_plan.py --probe work/probe.json --mode focused --fix-play-links --out-dir backup/`,
     '# After review and approval only: backup/apply_optimization.sh',
@@ -210,6 +217,12 @@ export function renderOemMarkdown(locale: Locale, slug: OemSlug): string {
     `## ${t.oemPage.exitGateTitle}`,
     '',
     t.oemPage.exitGateBody,
+    '',
+    `## ${t.starSection.heading}`,
+    '',
+    t.starSection.oemCompactBody,
+    '',
+    `- [${t.starSection.primaryCta}](${REPO_URL})`,
     ''
   );
 
@@ -220,7 +233,7 @@ export function renderLlmsTxt(): string {
   const lines: string[] = [
     `# ${SITE_NAME}`,
     '',
-    `> Open-source cross-agent skill (MIT, v${VERSION}) that turns any AI agent into a safe technician for imported Chinese Android phones worldwide (OriginOS, ColorOS, HyperOS, MagicOS, Generic AOSP). Installs in 10 seconds by pasting one sentence to your AI, works in plain language with zero root, journal-based rollback for recorded settings, and a reminder to turn off debugging.`,
+    `> Open-source cross-agent skill (MIT, v${VERSION}) that turns any AI agent into a safe technician for imported Chinese Android phones worldwide (OriginOS, ColorOS, HyperOS, MagicOS, Generic AOSP). Installs in 10 seconds by pasting one sentence to your AI, works over USB cable or Android 11+ Wireless Debugging (adb pair and adb connect on trusted Wi-Fi, with hardware ro.serialno binding so verify and rollback survive post-reboot port changes) or phone-only checklists, with zero root, journal-based rollback for recorded settings, and a reminder to disable both USB and wireless debugging before banking/eID checks.`,
     '',
     '## Multilingual Overview Guides',
     '',
@@ -253,7 +266,7 @@ export function renderLlmsTxt(): string {
         return `- [${spec.brandLabel} (${HREFLANG_MAP[loc]})](${oemMarkdownUrl(loc, slug)}): Localized OEM guide for ${spec.osLabel}`;
       })
     ),
-    `- [Source Repository (GitHub)](${REPO_URL}): Official MIT skill source code, SKILL.md, Python stdlib scripts, and 24 CI tests`,
+    `- [Source Repository (GitHub)](${REPO_URL}): Official MIT skill source code, SKILL.md, Python stdlib scripts, and automated CI tests`,
     '',
   ];
   return `${lines.join('\n').trim()}\n`;

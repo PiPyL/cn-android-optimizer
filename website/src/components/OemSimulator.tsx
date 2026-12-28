@@ -26,6 +26,7 @@ type IssueKey =
   | 'playLinks'
   | 'localeFonts'
   | 'gps'
+  | 'wirelessAdb'
   | 'noCable';
 type FlagKey =
   | 'fixVoice'
@@ -42,6 +43,7 @@ const ISSUE_ORDER: IssueKey[] = [
   'playLinks',
   'localeFonts',
   'gps',
+  'wirelessAdb',
   'noCable',
 ];
 
@@ -77,6 +79,7 @@ export function OemSimulator({
     playLinks: false,
     localeFonts: false,
     gps: false,
+    wirelessAdb: false,
     noCable: false,
   });
   const [mode, setMode] = useState<ModeKey>('focused');
@@ -94,16 +97,22 @@ export function OemSimulator({
   const copy = oemsCopy[selectedOem];
 
   const toggleIssue = (key: IssueKey) => {
-    setIssues((prev) => ({ ...prev, [key]: !prev[key] }));
+    setIssues((prev) => {
+      const nextValue = !prev[key];
+      const next = { ...prev, [key]: nextValue };
+      if (key === 'wirelessAdb' && nextValue) next.noCable = false;
+      if (key === 'noCable' && nextValue) next.wirelessAdb = false;
+      return next;
+    });
   };
 
   const toggleFlag = (key: FlagKey) => {
     setFlags((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const selectedIssueTextList = ISSUE_ORDER.filter((k) => k !== 'noCable' && issues[k]).map(
-    (k) => simulator.issues[k]
-  );
+  const selectedIssueTextList = ISSUE_ORDER.filter(
+    (k) => k !== 'noCable' && k !== 'wirelessAdb' && issues[k]
+  ).map((k) => simulator.issues[k]);
   const issuesSummary =
     selectedIssueTextList.length > 0
       ? selectedIssueTextList.join('; ')
@@ -114,6 +123,7 @@ export function OemSimulator({
       .replace('{brand}', spec.brandLabel)
       .replace('{os}', spec.osLabel)
       .replace('{issues}', issuesSummary),
+    issues.wirelessAdb ? simulator.aiPromptWirelessNote : '',
     issues.noCable ? simulator.aiPromptNoCableNote : '',
   ]
     .filter(Boolean)
@@ -136,6 +146,9 @@ export function OemSimulator({
     cliPlatform === 'windows' ? 'python backup\\run_plan.py rollback' : 'backup/rollback.sh';
 
   const generatedCommands = [
+    `# 0. Optional Wireless Debugging (Android 11+, trusted Wi-Fi; skip if using USB)`,
+    `# adb pair <ip>:<pair-port> <pairing-code> && adb connect <ip>:<port>`,
+    '',
     `# 1. Read-only probe (${spec.osFamilyId})`,
     `${py} scripts/probe.py --out work/probe.json --redact-serial`,
     '',

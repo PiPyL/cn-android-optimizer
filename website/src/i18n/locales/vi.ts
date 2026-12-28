@@ -13,6 +13,8 @@ export const vi: LocaleDictionary = {
     safety: 'An toàn',
     faq: 'Hỏi đáp',
     github: 'GitHub',
+    starShort: 'Tặng sao',
+    starAria: 'Tặng 1 sao cho cn-android-optimizer trên GitHub',
     languageLabel: 'Ngôn ngữ',
     menuLabel: 'Mở menu điều hướng',
   },
@@ -60,22 +62,27 @@ export const vi: LocaleDictionary = {
         status: 'AN TOÀN',
       },
     ],
-    specFooter: 'Chạy được cả khi cắm cáp USB (AI tự đề nghị cài ADB giúp bạn) lẫn không cần máy tính (Chế độ Thao tác tay).',
+    specFooter: 'Chạy được cả qua cáp USB, Gỡ lỗi không dây Android 11+ trên Wi-Fi tin cậy (AI tự đề nghị cài ADB giúp bạn) lẫn không cần máy tính (Chế độ Thao tác tay).',
   },
   pageActions: {
-    groupLabel: 'Thao tác trang và AI',
+    groupLabel: 'Thao tác trang và AI desktop',
     copyMarkdown: 'Sao chép Markdown',
     viewMarkdown: 'Xem bản .md',
     copyUrl: 'Sao chép liên kết',
-    openInAi: 'Mở trong AI',
-    openChatGpt: 'Mở bằng ChatGPT',
-    openClaude: 'Mở bằng Claude',
-    openPerplexity: 'Mở bằng Perplexity',
-    openGemini: 'Mở bằng Gemini',
+    openInAi: 'Mở bằng AI Desktop',
+    desktopOnlyNote:
+      'Chỉ mở ứng dụng AI bản desktop. Bản web (chatgpt.com, claude.ai, gemini.google.com) không cài được skill hoặc chạy USB/ADB.',
+    openAntigravity: 'Antigravity Desktop',
+    openClaudeDesktop: 'Claude Desktop (Code)',
+    openCursorDesktop: 'Cursor Desktop',
+    openCodexDesktop: 'Codex / ChatGPT Desktop',
+    copyAgentPrompt: 'Sao chép câu lệnh cho agent desktop khác',
     share: 'Chia sẻ',
     copiedMarkdown: 'Đã sao chép nội dung Markdown.',
     copiedUrl: 'Đã sao chép đường dẫn chuẩn.',
-    copiedGeminiPrompt: 'Đã sao chép câu lệnh. Hãy dán vào Gemini.',
+    copiedAgentPrompt: 'Đã sao chép câu lệnh. Hãy dán vào ứng dụng AI desktop.',
+    openingDesktopHint:
+      'Đang mở ứng dụng desktop và sao chép sẵn câu lệnh dự phòng. Nếu app không mở, hãy cài bản desktop hoặc dán vào agent trên máy.',
     copyFailed: 'Trình duyệt chặn clipboard. Hãy sao chép thủ công bên dưới.',
     manualCopyLabel: 'Nội dung sao chép thủ công',
   },
@@ -150,23 +157,23 @@ export const vi: LocaleDictionary = {
     windowsTab: 'Windows PowerShell',
     copySnippet: 'Sao chép lệnh thủ công',
     copiedSnippet: 'Đã sao chép lệnh thủ công.',
-    prereqHeading: 'Về cáp USB và cài đặt ADB',
+    prereqHeading: 'Về cáp USB, Gỡ lỗi không dây & cài đặt ADB',
     autoAdbNote:
-      'Bạn không cần tự cài ADB trước. Khi bắt đầu trò chuyện, AI sẽ chủ động hỏi để tự cài Android Platform-Tools giúp bạn nếu thiếu, hoặc chuyển ngay sang Chế độ Không cần PC mà không cài gì lên máy tính.',
+      'Bạn không cần tự cài ADB trước. Khi bắt đầu trò chuyện, AI sẽ chủ động hỏi để tự cài Android Platform-Tools giúp bạn nếu thiếu, hỗ trợ cả cáp USB lẫn Gỡ lỗi không dây Android 11+ trên Wi-Fi nhà riêng (không dùng adb tcpip 5555 cũ), hoặc chuyển ngay sang Chế độ Không cần PC.',
     onDeviceNote:
-      "Không có cáp thì dùng hướng dẫn trên điện thoại. Đo lại sau khi cập nhật.",
+      'Không có cáp USB thì máy Android 11+ trên Wi-Fi nhà riêng có thể dùng Gỡ lỗi không dây (adb pair và adb connect; khóa theo serial phần cứng ro.serialno giúp verify/rollback vẫn chạy dù đổi cổng sau khi khởi động lại), hoặc dùng checklist bấm tay không cần PC. Đo lại sau khi cập nhật OTA.',
   },
   definition: {
     heading: 'Cách hoạt động qua 4 bước minh bạch.',
     passage:
-      "CN Android Optimizer 3.0.0 (MIT, Python 3.9+). Duyệt trước khi áp dụng. Lưu giá trị gốc và đọc lại khi hoàn tác. Cài đặt toàn máy và Doze có thể ảnh hưởng hồ sơ khác. Hãy sao lưu trước. Không thể bảo đảm khôi phục dữ liệu hoặc khả năng dùng ngân hàng và NFC.",
+      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). Duyệt trước khi áp dụng. Lưu giá trị gốc và đọc lại khi hoàn tác. Cài đặt toàn máy và Doze có thể ảnh hưởng hồ sơ khác. Hãy sao lưu trước. Không thể bảo đảm khôi phục dữ liệu hoặc khả năng dùng ngân hàng và NFC.",
     howItWorksHeading: 'Điều gì diễn ra ngay sau khi bạn nhắn cho AI',
     howItWorksSteps: [
       {
         step: '01',
         title: 'Bạn nêu vấn đề đang gặp',
         detail:
-          'AI hỏi bạn muốn tối ưu tự động qua cáp USB (và đề nghị cài sẵn adb giúp nếu thiếu) hay chỉ cần checklist bấm trực tiếp trên điện thoại.',
+          'AI hỏi bạn muốn tối ưu tự động qua cáp USB hoặc Gỡ lỗi không dây Android 11+ trên Wi-Fi tin cậy (và đề nghị cài sẵn adb giúp nếu thiếu) hay chỉ cần checklist bấm trực tiếp trên điện thoại.',
       },
       {
         step: '02',
@@ -214,11 +221,14 @@ export const vi: LocaleDictionary = {
       playLinks: 'Cài CH Play chuẩn & chặn chợ Trung cướp link',
       localeFonts: 'Ngôn ngữ app (MoreLocale 2), lỗi font đậm & Bàn phím bảo mật',
       gps: 'Lệch vị trí GPS Google Maps trong phố',
-      noCable: 'Mình không có cáp USB (chỉ cần hướng dẫn bấm tay)',
+      wirelessAdb: 'Kết nối qua Gỡ lỗi không dây Android 11+ trên Wi-Fi nhà riêng (không cần cáp USB)',
+      noCable: 'Mình không có cáp USB / không dùng PC (chỉ cần hướng dẫn bấm tay)',
     },
     aiPromptHeading: 'Câu nhắn tạo sẵn (Chỉ cần sao chép và dán vào AI)',
     aiPromptTemplate:
       'Mình đang dùng điện thoại {brand} ({os}) nội địa Trung. Hãy dùng skill cn-android-optimizer giúp mình sửa an toàn các vấn đề sau: {issues}. Giải thích dễ hiểu, hỏi lại trước khi thay đổi bất kỳ gì và giữ an toàn cho app ngân hàng, VNeID và cập nhật OTA.',
+    aiPromptWirelessNote:
+      'Mình muốn kết nối qua Gỡ lỗi không dây Android 11+ trên Wi-Fi nhà riêng tin cậy (adb pair và adb connect, không dùng cáp USB).',
     aiPromptNoCableNote: 'Mình không có máy tính hay cáp USB, hãy dùng Chế độ Không cần PC.',
     copyPrompt: 'Sao chép câu nhắn gửi AI',
     copiedPrompt: 'Đã sao chép câu nhắn.',
@@ -240,7 +250,7 @@ export const vi: LocaleDictionary = {
       debloatSafe: "--debloat-safe + --recovery-record",
       oemTweaks: '--oem-tweaks (Tùy chỉnh OEM đã kiểm chứng)',
     },
-    adbPrereqHeading: 'Lưu ý USB / ADB cho hãng này',
+    adbPrereqHeading: 'Lưu ý USB / Gỡ lỗi không dây ADB cho hãng này',
     clonedAppHeading: 'Mục Nhân bản ứng dụng',
     androidAutoHeading: 'Thực tế về Android Auto',
     hardLimitsHeading: 'Giới hạn cứng trung thực (Không hứa hẹn sai)',
@@ -377,7 +387,7 @@ export const vi: LocaleDictionary = {
       {
         question: 'Không rành công nghệ hay dòng lệnh có tự dùng CN Android Optimizer được không?',
         answer:
-          'Hoàn toàn được. Bạn chỉ cần dán đúng 1 câu vào Antigravity, Claude Code, Cursor, Codex CLI, OpenCode hoặc Gemini CLI để cài skill, sau đó nhắn bằng tiếng Việt bình thường về lỗi bạn đang gặp. AI sẽ tự hỏi để hỗ trợ cài ADB qua cáp USB hoặc chuyển sang chế độ bấm tay không cần máy tính.',
+          'Hoàn toàn được. Bạn chỉ cần dán đúng 1 câu vào Antigravity, Claude Code, Cursor, Codex CLI, OpenCode hoặc Gemini CLI để cài skill, sau đó nhắn bằng tiếng Việt bình thường về lỗi bạn đang gặp. AI sẽ tự hỏi để hỗ trợ cài ADB qua cáp USB hoặc Gỡ lỗi không dây Android 11+ trên Wi-Fi nhà riêng, hay chuyển sang chế độ bấm tay không cần máy tính.',
       },
       {
         question: 'Tối ưu xong có làm mất dữ liệu, lỗi ngân hàng, VNeID hay mất cập nhật OTA không?',
@@ -392,7 +402,7 @@ export const vi: LocaleDictionary = {
       {
         question: 'Nếu không có cáp USB hoặc không muốn cắm điện thoại vào máy tính thì sao?',
         answer:
-          "Không có cáp thì dùng hướng dẫn trên điện thoại. Đo lại sau khi cập nhật.",
+          'Với máy Android 11+ trên mạng Wi-Fi nhà riêng tin cậy, bạn có thể kết nối không cần cáp qua Gỡ lỗi không dây (adb pair và adb connect; khóa theo serial phần cứng giúp verify và rollback vẫn hoạt động ngay cả khi đổi cổng sau khởi động lại, tuyệt đối không dùng adb tcpip 5555 cũ). Nếu không dùng máy tính, hãy dùng chế độ bấm tay trên điện thoại. Đo lại sau khi cập nhật OTA.',
       },
       {
         question: 'Vì sao Huawei HarmonyOS NEXT không được hỗ trợ?',
@@ -414,7 +424,7 @@ export const vi: LocaleDictionary = {
       'Cách nhắn AI tự tối ưu, lưu ý USB/ADB, danh sách Red-Zone bảo vệ, giới hạn trung thực và checklist bấm tay cho máy {brand} ({os}) nội địa Trung.',
     verifiedSdkLabel: 'Đã kiểm chứng đến Android SDK',
     clonedFeatureLabel: 'Mục Nhân bản ứng dụng',
-    adbPrereqTitle: 'Lưu ý USB / ADB & Đặc thù hãng',
+    adbPrereqTitle: 'Lưu ý USB / Gỡ lỗi không dây ADB & Đặc thù hãng',
     hardLimitsTitle: 'Giới hạn cứng trung thực (Đọc trước)',
     redZoneTitle: 'Danh sách gói hệ thống Red-Zone được bảo vệ',
     redZoneSubtitle:
@@ -561,9 +571,33 @@ export const vi: LocaleDictionary = {
       redZoneNote: 'Hệ thống dừng ngay trước khi tạo bất kỳ lệnh thay đổi nào.',
     },
   },
+  starSection: {
+    heading: 'Hướng dẫn này có giúp ích cho máy của bạn?',
+    body: 'CN Android Optimizer hoàn toàn miễn phí và mã nguồn mở (MIT). Nếu dự án giúp bạn sửa lỗi thông báo hoặc tiết kiệm thời gian, hãy ủng hộ 1 sao trên GitHub để nhiều người dùng điện thoại nội địa khác dễ tìm thấy hơn.',
+    oemCompactBody: 'Miễn phí và mã nguồn mở (MIT). 1 sao của bạn trên GitHub giúp người dùng cùng dòng máy dễ tìm thấy hướng dẫn an toàn này hơn.',
+    primaryCta: 'Tặng 1 sao trên GitHub',
+    secondaryCta: 'Báo lỗi / Đóng góp thêm',
+  },
+  quickInstall: {
+    dialogTitle: 'Cài đặt nhanh trong 10 giây',
+    copiedBadge: 'Đã tự sao chép câu lệnh',
+    readyBadge: 'Sẵn sàng cài đặt',
+    subtitle: 'Dán vào ứng dụng AI desktop của bạn (Antigravity, Claude Code, Cursor, Codex, OpenCode, Gemini CLI).',
+    tabAi: 'Dán vào AI',
+    tabNpx: 'Lệnh npx',
+    copyAgain: 'Sao chép lại',
+    copiedConfirm: 'Đã sao chép',
+    copyFailed: 'Trình duyệt chặn clipboard. Hãy bôi đen và sao chép thủ công bên trên.',
+    githubNote: 'Mã nguồn mở MIT, kiểm tra chỉ đọc và không cần root. Mở repo GitHub để xem mã nguồn và tặng 1 sao nếu dự án hữu ích.',
+    openGithubCta: 'Mở GitHub & tặng 1 sao',
+    viewFullGuide: 'Xem hướng dẫn chi tiết',
+    closeLabel: 'Đóng hộp thoại cài đặt',
+    postCopyNudge: 'Thấy hữu ích?',
+    postCopyStarLink: 'Tặng 1 sao trên GitHub',
+  },
   footer: {
     tagline: 'Skill AI mã nguồn mở, dễ dùng cho người không chuyên trên điện thoại Android nội địa Trung toàn cầu.',
-    metaLine: "MIT · 3.0.0 · Python 3.9+",
+    metaLine: "MIT · 3.1.0 · Python 3.9+",
     oemGuidesHeading: 'Hướng dẫn theo hãng',
     surfacesHeading: 'Bề mặt AI & Lập chỉ mục',
     languagesHeading: 'Ngôn ngữ hỗ trợ',

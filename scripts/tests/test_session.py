@@ -214,3 +214,251 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(out, "package:a\npackage:b\n")
         self.assertEqual(out.splitlines(), ["package:a", "package:b"])
         self.assertEqual(run_mock.call_args[0][0], ["adb", "get-serialno"])
+
+    def test_wireless_fallback_warning_dual_bind_and_checked_reader(self):
+        from device_policy import digest
+        import notification_guide as guide
+
+        # 1. Wireless probe without ro.serialno emits explicit fallback warning
+        wireless_no_hw = json.loads(json.dumps(self.phone))
+        wireless_no_hw["device"]["transport"] = "wireless"
+        wireless_no_hw["device"]["binding"] = {
+            "salt": "s0",
+            "digest": digest(["s0", "192.168.1.25:38421"]),
+            "source": "transport",
+        }
+        plan_no_hw = gen.build_plan(wireless_no_hw)
+        self.assertTrue(any("ro.serialno" in w for w in plan_no_hw["warnings"]))
+
+        # 2. plan_runtime.bind(None) auto-selects USB when dual USB+wireless share the same ro.serialno
+        hw_phone = json.loads(json.dumps(self.phone))
+        hw_phone["device"]["transport"] = "wireless"
+        hw_phone["device"]["binding"] = {
+            "salt": "s1",
+            "digest": digest(["s1", "HW_SAME_1"]),
+            "source": "ro.serialno",
+        }
+        plan_hw = gen.build_plan(hw_phone)
+
+        def dual_same_adb(*args):
+            if args == ("get-serialno",):
+                raise rt.Blocked("more than one device")
+            if args == ("devices",):
+                return "List of devices attached\nUSB_SAME\tdevice\n192.168.1.25:41902\tdevice\n"
+            if len(args) >= 4 and args[2] == "shell" and "ro.serialno" in args[3]:
+                return "HW_SAME_1\n"
+            raise AssertionError(f"Unexpected adb call: {args}")
+
+        def dual_diff_adb(*args):
+            if args == ("get-serialno",):
+                raise rt.Blocked("more than one device")
+            if args == ("devices",):
+                return "List of devices attached\nUSB_SAME\tdevice\n192.168.1.30:41902\tdevice\n"
+            if len(args) >= 4 and args[2] == "shell" and "ro.serialno" in args[3]:
+                return "HW_SAME_1\n" if args[1] == "USB_SAME" else "HW_OTHER_2\n"
+            raise AssertionError(f"Unexpected adb call: {args}")
+
+        with patch.object(rt, "PLAN", plan_hw, create=True):
+            with patch.object(rt, "adb", side_effect=dual_same_adb):
+                self.assertEqual(rt.bind(None), "USB_SAME")
+            with patch.object(rt, "adb", side_effect=dual_diff_adb):
+                with self.assertRaises(rt.Blocked):
+                    rt.bind(None)
+
+        # 3. notification_guide.checked_reader survives wireless port change with matching ro.serialno
+        def fake_shell(serial, *args, **kwargs):
+            cmd = args[1]
+            if cmd == "getprop ro.serialno":
+                return 0, "HW_SAME_1\n", ""
+            if cmd == "am get-current-user":
+                return 0, "0\n", ""
+            if cmd == "getprop ro.product.model":
+                return 0, hw_phone["device"]["model"] + "\n", ""
+            if cmd == "getprop ro.build.display.id":
+                return 0, hw_phone["device"]["build_display"] + "\n", ""
+            return 0, "", ""
+
+        with patch.object(probe, "pick_device", return_value=("192.168.1.25:41902", "device")), \
+             patch.object(probe, "_run_adb", side_effect=fake_shell):
+            reader = guide.checked_reader(hw_phone, None)
+            self.assertEqual(reader("am get-current-user"), "0")
+
+        def fake_shell_other(serial, *args, **kwargs):
+            if args[1] == "getprop ro.serialno":
+                return 0, "HW_OTHER_2\n", ""
+            return fake_shell(serial, *args, **kwargs)
+
+        with patch.object(probe, "pick_device", return_value=("192.168.1.25:41902", "device")), \
+             patch.object(probe, "_run_adb", side_effect=fake_shell_other):
+            with self.assertRaises(ValueError):
+                guide.checked_reader(hw_phone, None)
+
+    def test_wireless_review_hardening_edge_cases(self):
+        import device_policy as dp
+        import notification_guide as guide
+
+        # 1. Placeholder serials rejected in both device_policy and standalone plan_runtime
+        for bad in ("", "unknown", "NULL", "default", "0123456789ABCDEF", "1234567890abcdef", "0000000000000000", "ffffffff"):
+            self.assertEqual(dp.valid_hw_serial(bad), "", bad)
+            self.assertEqual(rt._valid_hw(bad), "", bad)
+        self.assertEqual(dp.valid_hw_serial("0123456789ABCDEF", "10AFBU1DZH0029N"), "10AFBU1DZH0029N")
+
+        # 2. Transport classification handles usb:1-2, uppercase mDNS, and legacy _adb._tcp
+        self.assertFalse(dp.is_wireless_transport("usb:1-2"))
+        self.assertFalse(rt._is_wireless("usb:1-2"))
+        self.assertFalse(dp.is_ip_port_transport("usb:1-2"))
+        self.assertFalse(rt._is_ip_port("usb:1-2"))
+        for w in ("192.168.1.25:38421", "[fe80::1%en0]:38421", "adb-XYZ._ADB-TLS-CONNECT._TCP", "adb-XYZ._adb._tcp"):
+            self.assertTrue(dp.is_wireless_transport(w), w)
+            self.assertTrue(rt._is_wireless(w), w)
+
+        # 3. Unknown/tampered binding source and malformed binding rejected fail-closed
+        for bad_binding in (
+            "not-a-dict",
+            {"source": "ro.serialno"},
+            {"salt": "s", "digest": "d", "source": "ro.boot.serialno"},
+            {"salt": "s", "digest": "d", "source": None},
+            {"salt": "s", "digest": "d", "source": ""},
+        ):
+            bad_phone = json.loads(json.dumps(self.phone))
+            bad_phone["device"]["binding"] = bad_binding
+            with self.assertRaises(ValueError):
+                gen.build_plan(bad_phone)
+            with patch.object(rt, "PLAN", {"binding": bad_binding}, create=True):
+                with self.assertRaises(rt.Blocked):
+                    rt.bind(None)
+            with patch.object(probe, "pick_device", return_value=("TEST_A", "device")):
+                with self.assertRaises(ValueError):
+                    guide.checked_reader(bad_phone, None)
+
+        # 4. Cold ADB daemon startup banner on stderr passes adb() without tripping bind()
+        cold = subprocess.CompletedProcess(
+            args=[],
+            returncode=0,
+            stdout=b"192.168.1.25:41902\r\n",
+            stderr=b"* daemon not running; starting now at tcp:5037\r\n* daemon started successfully\r\n",
+        )
+        with patch.object(rt.subprocess, "run", return_value=cold):
+            self.assertEqual(rt.adb("get-serialno"), "192.168.1.25:41902\n")
+
+        # 5. plan_runtime.bind(None): 0 devices, 1 offline device, timeout (no redundant call), dual wireless, USB<->WiFi
+        hw_phone = json.loads(json.dumps(self.phone))
+        hw_phone["device"]["binding"] = {
+            "salt": "s2",
+            "digest": dp.digest(["s2", "HW_VIVO_1"]),
+            "source": "ro.serialno",
+        }
+        plan_hw = gen.build_plan(hw_phone)
+
+        with patch.object(rt, "PLAN", plan_hw, create=True):
+            with patch.object(rt, "adb", side_effect=[rt.Blocked("no devices"), "List of devices attached\n"]):
+                with self.assertRaisesRegex(rt.Blocked, "No ADB device attached"):
+                    rt.bind(None)
+            with patch.object(rt, "adb", side_effect=[rt.Blocked("offline"), "List of devices attached\n192.168.1.25:38421\toffline\n"]):
+                with self.assertRaisesRegex(rt.Blocked, r"Device not ready \(offline\)"):
+                    rt.bind(None)
+            with patch.object(rt, "adb", side_effect=[rt.Blocked("ADB unavailable or timed out")]) as mock_adb:
+                with self.assertRaisesRegex(rt.Blocked, "ADB unavailable or timed out"):
+                    rt.bind(None)
+                self.assertEqual(mock_adb.call_count, 1)
+            # Simultaneous healthy + offline fails closed
+            with patch.object(rt, "adb", side_effect=[rt.Blocked("more"), "List of devices attached\n192.168.1.25:41902\tdevice\n192.168.1.25:38421\toffline\n"]):
+                with self.assertRaisesRegex(rt.Blocked, "Multiple devices attached"):
+                    rt.bind(None)
+
+            # Dual wireless (mDNS + IP:port) same phone prefers IP:port; ro.serialno error falls back to ro.boot.serialno
+            def dual_wireless_fallback(*args):
+                if args == ("get-serialno",):
+                    raise rt.Blocked("more than one device")
+                if args == ("devices",):
+                    return "List of devices attached\nadb-HW-abc._adb-tls-connect._tcp.\tdevice\n192.168.1.25:41902\tdevice\n"
+                if len(args) >= 4 and args[2] == "shell" and "ro.serialno" in args[3]:
+                    raise rt.Blocked("selinux stderr")
+                if len(args) >= 4 and args[2] == "shell" and "ro.boot.serialno" in args[3]:
+                    return "HW_VIVO_1\n"
+                raise AssertionError(f"Unexpected adb call: {args}")
+
+            with patch.object(rt, "adb", side_effect=dual_wireless_fallback):
+                self.assertEqual(rt.bind(None), "192.168.1.25:41902")
+
+            # Cross-transport: USB <-> Wi-Fi with matching ro.serialno
+            for transport in ("USB_VIVO_1", "192.168.1.25:50001"):
+                def cross_adb(*args, t=transport):
+                    if args == ("get-serialno",):
+                        return t + "\n"
+                    if len(args) >= 4 and args[2] == "shell" and "ro.serialno" in args[3]:
+                        return "HW_VIVO_1\n"
+                    raise AssertionError(f"Unexpected adb call: {args}")
+                with patch.object(rt, "adb", side_effect=cross_adb):
+                    self.assertEqual(rt.bind(None), transport)
+
+        # 6. notification_guide.checked_reader falls back to ro.boot.serialno when ro.serialno fails
+        def boot_serial_shell(serial, *args, **kwargs):
+            cmd = args[1]
+            if cmd == "getprop ro.serialno":
+                return 1, "", "selinux denied"
+            if cmd == "getprop ro.boot.serialno":
+                return 0, "HW_VIVO_1\n", ""
+            if cmd == "am get-current-user":
+                return 0, "0\n", ""
+            if cmd == "getprop ro.product.model":
+                return 0, hw_phone["device"]["model"] + "\n", ""
+            if cmd == "getprop ro.build.display.id":
+                return 0, hw_phone["device"]["build_display"] + "\n", ""
+            return 0, "", ""
+
+        with patch.object(probe, "pick_device", return_value=("192.168.1.25:50001", "device")), \
+             patch.object(probe, "_run_adb", side_effect=boot_serial_shell):
+            reader = guide.checked_reader(hw_phone, None)
+            self.assertEqual(reader("am get-current-user"), "0")
+
+        # 7. probe.pick_device fails closed when offline entry coexists with wireless device
+        def mixed_offline(serial, *args, timeout=20):
+            if args[:2] == ("devices", "-l"):
+                return 0, "List of devices attached\n192.168.1.25:41902\tdevice\n192.168.1.25:38421\toffline\n", ""
+            return 0, "", ""
+
+        with patch.object(probe.shutil, "which", return_value="/usr/bin/adb"), \
+             patch.object(probe, "_run_adb", side_effect=mixed_offline):
+            with self.assertRaisesRegex(RuntimeError, "MULTIPLE_DEVICES"):
+                probe.pick_device(None)
+
+    def test_prelanding_mitigations_notify_scope_diagnostics_error_trials_tmp_and_timeout(self):
+        import notification_diagnostics as ndiag
+        import notification_trials as ntrials
+
+        # 1. Non-notification app in --only-apps is NOT forced into notify_checks when probe.notifications exists
+        phone = json.loads(json.dumps(self.phone))
+        phone["notifications"] = {"system": {}, "apps": {"com.zing.zalo": {}}, "unavailable": []}
+        plan = gen.build_plan(phone, only_apps=["com.example.utility"])
+        self.assertNotIn("com.example.utility", plan["notify_checks"])
+        self.assertTrue(any("Check the app notification status" in w and "com.example.utility" in w for w in plan["warnings"]))
+
+        # 2. notification_diagnostics surfaces diagnostic_error on TimeoutExpired / nonzero exit, and generate_plan warns
+        def timeout_run(*args, **kwargs):
+            raise subprocess.TimeoutExpired(cmd="adb", timeout=35)
+
+        res_timeout = ndiag.collect(timeout_run, "SER", ["com.zing.zalo"], {10100: ["com.zing.zalo"]}, {}, set(), {}, 36)
+        self.assertEqual(res_timeout.get("diagnostic_error"), "timed_out")
+        res_err = ndiag.collect(lambda *a, **k: (1, "", "err"), "SER", ["com.zing.zalo"], {10100: ["com.zing.zalo"]}, {}, set(), {}, 36)
+        self.assertEqual(res_err.get("diagnostic_error"), "adb_exit_1")
+        phone["notifications"]["diagnostic_error"] = "timed_out"
+        plan_warn = gen.build_plan(phone, only_apps=["com.zing.zalo"])
+        self.assertTrue(any("Notification diagnostics were incomplete (timed_out)" in w for w in plan_warn["warnings"]))
+
+        # 3. notification_trials.save survives a pre-existing stale .tmp file
+        with tempfile.TemporaryDirectory() as td:
+            trials_path = Path(td) / "trials.json"
+            ntrials.save(trials_path, {"model": "M", "build": "B", "trials": []}, initial=True)
+            (Path(td) / "trials.json.tmp").write_text("stale", encoding="utf8")
+            ntrials.save(trials_path, {"model": "M", "build": "B", "trials": [{"ok": True}]})
+            self.assertEqual(json.loads(trials_path.read_text(encoding="utf8"))["trials"], [{"ok": True}])
+
+        # 4. probe._read_hw_serial catches TimeoutExpired and falls back to ro.boot.serialno
+        def timeout_then_ok(serial, *args, timeout=10):
+            if args[-1] == "ro.serialno":
+                raise subprocess.TimeoutExpired(cmd="adb", timeout=timeout)
+            return 0, "HW_FALLBACK_99\n", ""
+
+        with patch.object(probe, "_run_adb", side_effect=timeout_then_ok):
+            self.assertEqual(probe._read_hw_serial("192.168.1.25:38421"), "HW_FALLBACK_99")

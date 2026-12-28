@@ -46,6 +46,8 @@ export interface LocaleDictionary {
     safety: string;
     faq: string;
     github: string;
+    starShort: string;
+    starAria: string;
     languageLabel: string;
     menuLabel: string;
   };
@@ -69,14 +71,17 @@ export interface LocaleDictionary {
     viewMarkdown: string;
     copyUrl: string;
     openInAi: string;
-    openChatGpt: string;
-    openClaude: string;
-    openPerplexity: string;
-    openGemini: string;
+    desktopOnlyNote: string;
+    openAntigravity: string;
+    openClaudeDesktop: string;
+    openCursorDesktop: string;
+    openCodexDesktop: string;
+    copyAgentPrompt: string;
     share: string;
     copiedMarkdown: string;
     copiedUrl: string;
-    copiedGeminiPrompt: string;
+    copiedAgentPrompt: string;
+    openingDesktopHint: string;
     copyFailed: string;
     manualCopyLabel: string;
   };
@@ -133,11 +138,12 @@ export interface LocaleDictionary {
     cliPlatformWindows: string;
     issuesLabel: string;
     issues: Record<
-      'notifications' | 'voice' | 'batteryAds' | 'playLinks' | 'localeFonts' | 'gps' | 'noCable',
+      'notifications' | 'voice' | 'batteryAds' | 'playLinks' | 'localeFonts' | 'gps' | 'wirelessAdb' | 'noCable',
       string
     >;
     aiPromptHeading: string;
     aiPromptTemplate: string;
+    aiPromptWirelessNote: string;
     aiPromptNoCableNote: string;
     copyPrompt: string;
     copiedPrompt: string;
@@ -198,6 +204,30 @@ export interface LocaleDictionary {
     heading: string;
     subhead: string;
     items: FaqItem[];
+  };
+  starSection: {
+    heading: string;
+    body: string;
+    oemCompactBody: string;
+    primaryCta: string;
+    secondaryCta: string;
+  };
+  quickInstall: {
+    dialogTitle: string;
+    copiedBadge: string;
+    readyBadge: string;
+    subtitle: string;
+    tabAi: string;
+    tabNpx: string;
+    copyAgain: string;
+    copiedConfirm: string;
+    copyFailed: string;
+    githubNote: string;
+    openGithubCta: string;
+    viewFullGuide: string;
+    closeLabel: string;
+    postCopyNudge: string;
+    postCopyStarLink: string;
   };
   oemPage: {
     breadcrumbHome: string;
