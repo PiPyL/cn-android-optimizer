@@ -26,8 +26,8 @@ AWK = unittest.skipUnless(shutil.which("awk"), "Device filter test requires a lo
 def run_filter(command, source):
     # Execute the actual on-device filter, never the adb command or shell.
     parts = shlex.split(command)
-    return subprocess.run(parts[parts.index("awk"):], text=True, input=source, capture_output=True,
-                          check=True).stdout.strip()
+    return subprocess.run(parts[parts.index("awk"):], text=True, encoding="utf-8", input=source,
+                          capture_output=True, check=True).stdout.strip()
 
 
 class Diagnostics(unittest.TestCase):
@@ -166,10 +166,10 @@ class Diagnostics(unittest.TestCase):
     def test_manual_screen_and_privacy(self):
         command = [sys.executable, "-B", guide.__file__, "--family", "xiaomi_hyperos", "--app", ZALO,
                    "--symptom", "delay", "--labels", "Sin restricciones", "private_example"]
-        result = subprocess.run(command, text=True, capture_output=True, check=True)
+        result = subprocess.run(command, text=True, encoding="utf-8", capture_output=True, check=True)
         self.assertNotIn("private_example", result.stdout)
         self.assertEqual(json.loads(result.stdout)["steps"][0]["label"], "Sin restricciones")
-        result = subprocess.run(command + ["--screen"], text=True, capture_output=True)
+        result = subprocess.run(command + ["--screen"], text=True, encoding="utf-8", capture_output=True)
         self.assertNotEqual(result.returncode, 0)
 
     def test_global_and_local_previews(self):
@@ -223,7 +223,7 @@ class Timing(unittest.TestCase):
             path = Path(temp) / "metrics.json"
             def cli(action, *options, valid=True):
                 args = [sys.executable, "-B", trials.__file__, action, "--file", str(path), *options]
-                result = subprocess.run(args, capture_output=True, text=True)
+                result = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(result.returncode == 0, valid, result.stderr)
                 return json.loads(result.stdout)["results"] if result.stdout else []
             create = ("--model", "phone", "--build", "a")
