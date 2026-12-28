@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0 — 2026-12-28
+
+- Notification checks now cover owner-profile state, channel counts, likely call channels, mobile data restrictions, lock-screen visibility, Do Not Disturb, power saving and full-screen AppOps where available. Added 18 regional banking packages. Custom apps still use --apps.
+- The notification guide supports phone-only labels and optional Settings screen matching. The assistant translates the steps. The CLI supplies English and Vietnamese guidance.
+- Valid inherited AppOps allow responses no longer trigger redundant writes. A blocked notification app no longer stops eligible apps. Partial runs are journaled, return nonzero and cannot produce verified contribution evidence.
+- Added private before/after trials for messages, calls and bank alerts. Opt-in monitoring of supported chat apps returns candidate Android post times for manual confirmation. Delivery and ringing still need an end-to-end test on the owner's phone.
+- Added Android 11+ Wireless Debugging (`adb pair` / `adb connect` on trusted Wi-Fi) support alongside USB: `probe.py`, `plan_runtime.py`, and `notification_guide.py` bind to hardware `ro.serialno` (with `ro.boot.serialno` fallback) so `verify` and `rollback` survive wireless port changes after reboot and USB/Wi-Fi transitions, deduplicate simultaneous USB+wireless entries for the same phone (preferring USB), record `global.adb_wifi_enabled` in `security_exit`, and redact wireless `IP:port` and mDNS endpoints in `sanitize_snapshot.py`.
+- Synchronized the 8-locale website to `v3.1.0` with a Quick-Install modal (`HeroInstallCta`), an interactive Android 11+ Wireless Debugging option in `OemSimulator`, updated `.md` twins / `/llms.txt` / `/llms-full.txt`, regenerated 13 static OG cards, and Cloudflare Web Analytics HTML beacon injection.
+
 ## 3.0.1 — 2026-12-26
 
 ### Added

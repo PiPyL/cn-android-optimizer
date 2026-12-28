@@ -62,7 +62,7 @@ export const en: LocaleDictionary = {
         status: 'SAFE EXIT',
       },
     ],
-    specFooter: 'Works with a USB cable (AI offers to set up ADB for you) or completely cable-free in No-PC UI Mode.',
+    specFooter: 'Works with a USB cable, Android 11+ Wireless Debugging on trusted Wi-Fi (AI offers to set up ADB for you), or completely cable-free in No-PC UI Mode.',
   },
   pageActions: {
     groupLabel: 'Page and desktop AI actions',
@@ -157,23 +157,23 @@ export const en: LocaleDictionary = {
     windowsTab: 'Windows PowerShell',
     copySnippet: 'Copy Manual Script',
     copiedSnippet: 'Manual script copied.',
-    prereqHeading: 'About USB cable & ADB setup',
+    prereqHeading: 'About USB, Wireless Debugging & ADB setup',
     autoAdbNote:
-      'You do not need to install ADB beforehand. When you start chatting, your AI offers to install Android Platform-Tools for you automatically if missing, or switches immediately to cable-free No-PC UI Mode.',
+      'You do not need to install ADB beforehand. When you start chatting, your AI offers to install Android Platform-Tools automatically if missing, supports both USB cable and Android 11+ Wireless Debugging on trusted Wi-Fi (never legacy adb tcpip 5555), or switches immediately to cable-free No-PC UI Mode.',
     onDeviceNote:
-      "Use the phone checklist without USB. Probe again after an update.",
+      'Without a USB cable, Android 11+ phones on trusted Wi-Fi can connect via Wireless Debugging (adb pair and adb connect, with hardware ro.serialno binding so verify and rollback survive post-reboot port changes), or use the phone-only checklist without a PC. Probe again after an OTA update.',
   },
   definition: {
     heading: 'How it works in 4 transparent steps.',
     passage:
-      "CN Android Optimizer 3.0.0 (MIT, Python 3.9+). Review before applying. Checks original settings and reads them back after restoration. Global settings and Doze can affect other profiles. Back up first. Data recovery, banking and NFC compatibility cannot be guaranteed.",
+      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). Review before applying. Checks original settings and reads them back after restoration. Global settings and Doze can affect other profiles. Back up first. Data recovery, banking and NFC compatibility cannot be guaranteed.",
     howItWorksHeading: 'What happens after you send your message',
     howItWorksSteps: [
       {
         step: '01',
         title: 'You describe the issue',
         detail:
-          'Your AI asks whether you want automatic USB cable optimization (and offers to install adb if missing) or a cable-free phone checklist.',
+          'Your AI asks whether you want USB cable or Android 11+ Wireless Debugging optimization on trusted Wi-Fi (and offers to install adb if missing), or a phone-only checklist.',
       },
       {
         step: '02',
@@ -221,11 +221,14 @@ export const en: LocaleDictionary = {
       playLinks: 'Google Play Store setup & CN store hijacking links',
       localeFonts: 'App language (MoreLocale 2), bold fonts & Secure Keyboard',
       gps: 'Google Maps GPS drift in cities',
-      noCable: 'I have no USB cable (give me phone-only steps)',
+      wirelessAdb: 'Use Android 11+ Wireless Debugging on trusted Wi-Fi (no USB cable)',
+      noCable: 'I have no USB cable / no PC (give me phone-only steps)',
     },
     aiPromptHeading: 'Ready-to-Paste Message for Your AI Agent',
     aiPromptTemplate:
       'I have a Chinese {brand} ({os}) phone. Please use cn-android-optimizer to help me safely fix: {issues}. Explain everything in plain language, ask before changing anything, and keep my banking apps and OTA updates safe.',
+    aiPromptWirelessNote:
+      'I want to connect via Android 11+ Wireless Debugging on my trusted home Wi-Fi (adb pair and adb connect, no USB cable).',
     aiPromptNoCableNote: 'I do not have a PC or USB cable, so please use No-PC UI Mode.',
     copyPrompt: 'Copy Message for AI',
     copiedPrompt: 'Message copied.',
@@ -247,7 +250,7 @@ export const en: LocaleDictionary = {
       debloatSafe: "--debloat-safe + --recovery-record",
       oemTweaks: '--oem-tweaks (Verified OEM keys)',
     },
-    adbPrereqHeading: 'USB / ADB Note for This Brand',
+    adbPrereqHeading: 'USB / Wireless ADB Note for This Brand',
     clonedAppHeading: 'Cloned Apps Menu',
     androidAutoHeading: 'Android Auto Reality Check',
     hardLimitsHeading: 'Honest Hard Limits (No False Promises)',
@@ -384,7 +387,7 @@ export const en: LocaleDictionary = {
       {
         question: 'Do I need to know terminal commands or coding to use CN Android Optimizer?',
         answer:
-          'No. Paste one sentence into Antigravity, Claude Code, Cursor, OpenAI Codex CLI, OpenCode, or Gemini CLI to install the skill, then simply chat in your own language about what bothers you. Your AI asks whether you want USB cable optimization (and offers to install adb for you if needed) or a cable-free phone checklist.',
+          'No. Paste one sentence into Antigravity, Claude Code, Cursor, OpenAI Codex CLI, OpenCode, or Gemini CLI to install the skill, then simply chat in your own language about what bothers you. Your AI asks whether you want USB cable or Android 11+ Wireless Debugging optimization on trusted Wi-Fi (and offers to install adb for you if needed), or a phone-only checklist.',
       },
       {
         question: 'Will this void my data or break banking apps, digital IDs, or OTA updates?',
@@ -399,7 +402,7 @@ export const en: LocaleDictionary = {
       {
         question: 'What if I do not have a USB cable or do not want to plug my phone into a computer?',
         answer:
-          "Use the phone checklist without USB. Probe again after an update.",
+          'On Android 11+ over trusted home Wi-Fi, you can connect without a USB cable via Wireless Debugging (adb pair and adb connect; hardware serial binding keeps verify and rollback working even if the port changes after reboot, and legacy adb tcpip 5555 is never used). Otherwise use the phone-only checklist without a PC. Probe again after an OTA update.',
       },
       {
         question: 'Why is Huawei HarmonyOS NEXT explicitly unsupported?',
@@ -421,7 +424,7 @@ export const en: LocaleDictionary = {
       'Plain-language AI setup, USB prerequisites, protected Red-Zone list, honest limits, and tap-by-tap phone checklist for imported {brand} ({os}) phones.',
     verifiedSdkLabel: 'Verified up to Android SDK',
     clonedFeatureLabel: 'Cloned Apps Menu',
-    adbPrereqTitle: 'USB / ADB Setup & Brand Notes',
+    adbPrereqTitle: 'USB / Wireless ADB Setup & Brand Notes',
     hardLimitsTitle: 'Honest Hard Limits (Read First)',
     redZoneTitle: 'Protected Red-Zone System Packages',
     redZoneSubtitle:
@@ -575,9 +578,26 @@ export const en: LocaleDictionary = {
     primaryCta: 'Star on GitHub',
     secondaryCta: 'Report an issue / Contribute',
   },
+  quickInstall: {
+    dialogTitle: 'Quick 10-Second Setup',
+    copiedBadge: 'Install prompt copied',
+    readyBadge: 'Ready to install',
+    subtitle: 'Paste this into your desktop AI agent (Antigravity, Claude Code, Cursor, Codex, OpenCode, or Gemini CLI).',
+    tabAi: 'Paste to AI',
+    tabNpx: 'npx command',
+    copyAgain: 'Copy again',
+    copiedConfirm: 'Copied',
+    copyFailed: 'Clipboard access blocked. Select and copy the text above manually.',
+    githubNote: 'MIT open source, read-only diagnosis, zero root. Open the GitHub repo to inspect the code and leave a star if it helps.',
+    openGithubCta: 'Open GitHub & Star Repo',
+    viewFullGuide: 'View full guide below',
+    closeLabel: 'Close quick install dialog',
+    postCopyNudge: 'Useful?',
+    postCopyStarLink: 'Star on GitHub',
+  },
   footer: {
     tagline: 'Open-source, plain-language AI skill for imported Chinese Android phones worldwide.',
-    metaLine: "MIT · 3.0.0 · Python 3.9+",
+    metaLine: "MIT · 3.1.0 · Python 3.9+",
     oemGuidesHeading: 'Phone Brand Guides',
     surfacesHeading: 'AI & Discovery Surfaces',
     languagesHeading: 'Languages',

@@ -93,6 +93,11 @@ def adb(*args):
         raise Blocked("ADB unavailable or timed out") from e
     out = result.stdout.decode("utf-8", errors="replace").replace("\r", "")
     err = result.stderr.decode("utf-8", errors="replace").replace("\r", "")
+    if result.returncode == 0:
+        err = "\n".join(ln for ln in err.splitlines() if not ln.strip().startswith("* daemon "))
+        if "* daemon " in out:
+            trailing = "\n" if out.endswith("\n") else ""
+            out = "\n".join(ln for ln in out.splitlines() if not ln.strip().startswith("* daemon ")) + trailing
     require(not result.returncode and not ERROR.search(out + "\n" + err)
             and not err.strip(), "ADB rejected command or returned an error")
     return out
@@ -102,12 +107,108 @@ def shell(*args):
     return adb("-s", SERIAL, "shell", shlex.join(args))
 
 
+HW_SERIAL_RE = re.compile(r"^[A-Za-z0-9._-]{4,64}$")
+HW_SERIAL_PLACEHOLDERS = {
+    "unknown",
+    "null",
+    "none",
+    "default",
+    "0123456789abcdef",
+    "1234567890abcdef",
+    "0123456789",
+}
+IP_PORT_RE = re.compile(r":\d{1,5}$")
+
+
+def _valid_hw(value):
+    val = (value or "").strip()
+    low = val.lower()
+    return val if val and HW_SERIAL_RE.fullmatch(val) and low not in HW_SERIAL_PLACEHOLDERS and len(set(low)) > 1 else ""
+
+
+def _is_ip_port(transport):
+    text = (transport or "").strip()
+    return not text.lower().startswith("usb:") and bool(IP_PORT_RE.search(text))
+
+
+def _is_wireless(transport):
+    low = (transport or "").strip().lower()
+    return _is_ip_port(transport) or "._adb-tls-connect._tcp" in low or "._adb._tcp" in low
+
+
+def _hw_serial_for(transport):
+    for prop in ("ro.serialno", "ro.boot.serialno"):
+        try:
+            val = _valid_hw(adb("-s", transport, "shell", shlex.join(["getprop", prop])))
+        except Blocked:
+            continue
+        if val:
+            return val
+    return ""
+
+
+def _attached_devices():
+    out = adb("devices")
+    devices = []
+    after_header = False
+    for raw_line in out.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("*"):
+            continue
+        if line.lower().startswith("list of devices attached"):
+            after_header = True
+            continue
+        if not after_header:
+            continue
+        parts = line.split()
+        if len(parts) >= 2:
+            devices.append((parts[0], parts[1]))
+    return devices
+
+
 def bind(serial):
-    selected = adb(*(["-s", serial] if serial else []), "get-serialno").strip()
     binding = PLAN["binding"]
-    require(selected and selected != "unknown" and binding and (not serial or serial == selected),
+    require(isinstance(binding, dict) and isinstance(binding.get("salt"), str) and binding["salt"]
+            and isinstance(binding.get("digest"), str) and binding["digest"],
             "Unknown device binding. Probe again.")
-    payload = json.dumps([binding["salt"], selected], separators=(",", ":")).encode()
+    if "source" in binding:
+        source = binding["source"]
+        require(isinstance(source, str) and source in {"transport", "ro.serialno"},
+                "Unknown device binding. Probe again.")
+    else:
+        source = "transport"
+    hw = ""
+    try:
+        selected = adb(*(["-s", serial] if serial else []), "get-serialno").strip()
+    except Blocked as exc:
+        if serial is not None or source != "ro.serialno" or "ADB unavailable or timed out" in str(exc):
+            raise
+        devices = _attached_devices()
+        if not devices:
+            raise Blocked("No ADB device attached.") from exc
+        if len(devices) == 1:
+            ser, st = devices[0]
+            require(st == "device", f"Device not ready ({st}).")
+            selected = ser
+        else:
+            require(all(st == "device" for _, st in devices)
+                    and any(_is_wireless(s) for s, _ in devices),
+                    "Multiple devices attached. Specify SERIAL.")
+            hws = [_hw_serial_for(s) for s, _ in devices]
+            require(all(hws) and len(set(hws)) == 1, "Multiple devices attached. Specify SERIAL.")
+            usb = [s for s, _ in devices if not _is_wireless(s)]
+            ip_port = [s for s, _ in devices if _is_ip_port(s)]
+            selected = usb[0] if usb else (ip_port[0] if ip_port else devices[0][0])
+            hw = hws[0]
+    else:
+        require(selected and selected != "unknown" and (not serial or serial == selected),
+                "Unknown device binding. Probe again.")
+    if source == "ro.serialno":
+        identity = hw or _hw_serial_for(selected)
+        require(identity, "Unknown device binding. Probe again.")
+    else:
+        identity = selected
+    payload = json.dumps([binding["salt"], identity], separators=(",", ":")).encode()
     require(hashlib.sha256(payload).hexdigest() == binding["digest"], "Different device. Probe again.")
     return selected
 
@@ -161,6 +262,18 @@ def setting_args(action, key):
     return ["settings", action, *(() if ns == "global" else USER), ns, name]
 
 
+def appop_mode(raw, op):
+    """Keep unset defaults restorable. An inherited allow needs no override."""
+    inherited = re.fullmatch(r"No operations\.?(?:\s+Default mode:\s*(allow|default))?",
+                             raw.strip(), re.I)
+    if inherited:
+        return "allow" if (inherited[1] or "").lower() == "allow" else "default"
+    explicit = re.fullmatch(re.escape(op) + r":\s*(allow|ignore|deny|default|foreground)(?:;[^\n]*)?",
+                            raw.strip())
+    require(explicit, "Unknown or ambiguous AppOps " + op)
+    return explicit[1]
+
+
 def read(row):
     kind, key = row["kind"], row["key"]
     if kind == "setting":
@@ -175,12 +288,7 @@ def read(row):
     if kind == "appops":
         pkg, op = key.split()
         raw = shell("appops", "get", *USER, pkg, op)
-        modes = re.findall(r"(?m)^\s*" + op + r":\s*(allow|ignore|deny|default|foreground)\b", raw)
-        require("uid mode" not in raw.lower(), "Ambiguous UID AppOps " + key)
-        if not modes and re.fullmatch(r"No operations\.?(?:\s+Default mode:\s*default)?", raw.strip(), re.I):
-            return "default"
-        require(len(modes) == 1, "Unknown AppOps " + key)
-        return modes[0]
+        return appop_mode(raw, op)
     if kind == "bucket":
         value = shell("am", "get-standby-bucket", *USER, key).strip()
         require(value in ("5", *BUCKETS.values()), "Unknown bucket " + key)
@@ -266,8 +374,14 @@ def log(line):
         f.write(line + "\n")
 
 
-def preflight(rows):
-    installed = packages()
+def notify_checks(rows):
+    targets = {r["key"] for r in rows if r["kind"] == "idle"}
+    return [p for p in PLAN["notify_checks"] if p in targets]
+
+
+def preflight(rows, installed=None):
+    if installed is None:
+        installed = packages()
     for row in rows:
         kind, key = row["kind"], row["key"]
         if kind not in {"setting", "role", "installed"}:
@@ -279,7 +393,7 @@ def preflight(rows):
             check_removal(key)
         if kind == "bucket" and row["value"] != "10":
             require(old != "5" and int(old) <= int(row["value"]), "Protected or stricter bucket " + key)
-    for pkg in PLAN["notify_checks"]:
+    for pkg in notify_checks(rows):
         if not permission(pkg, NOTIFY):
             require(any(r["key"] == pkg + " " + NOTIFY for r in rows),
                     "POST_NOTIFICATIONS off for " + pkg + ". Check app and call channels first.")
@@ -314,7 +428,7 @@ def change(row, state, undo):
     save(state)
 
 
-def verify(rows, undo):
+def verify(rows, undo, shared=True):
     failures = []
     for row in rows:
         try:
@@ -327,9 +441,9 @@ def verify(rows, undo):
         except Blocked as e:
             failures.append(row["key"] + ": " + str(e))
     if not undo:
-        for pkg in PLAN["notify_checks"]:
+        for pkg in notify_checks(rows):
             require(permission(pkg, NOTIFY), "Notifications off for " + pkg)
-        if PLAN["play_links"]["enabled"]:
+        if shared and PLAN["play_links"]["enabled"]:
             for uri in ("market://details?id=com.whatsapp", "https://play.google.com/store/apps/details?id=com.whatsapp"):
                 raw = shell("cmd", "package", "resolve-activity", "--brief", *USER, "-a", "android.intent.action.VIEW", "-d", uri)
                 handler = raw.strip().splitlines()[-1] if raw.strip() else "unknown"
@@ -339,11 +453,38 @@ def verify(rows, undo):
             if not failures:
                 log("[OK] play_links com.android.vending configured")
         vis = PLAN["voice"]["assistant_component"]
-        if vis:
+        if shared and vis:
             raw = shell("dumpsys", "voiceinteraction")
             require("mComponent=" + vis in raw, "Voice interaction not confirmed")
             log("[OK] dumpsys voiceinteraction active")
     require(not failures, " | ".join(failures))
+
+
+def batches(rows):
+    """One undo journal. Isolate notification changes, keep shared dependencies together."""
+    groups = {pkg: [] for pkg in PLAN["core_whitelist"]}
+    shared = []
+    for row in rows:
+        pkg, _, detail = row["key"].partition(" ")
+        local = row["kind"] in {"bucket", "idle", "appops"} or detail == NOTIFY
+        (groups[pkg] if local and pkg in groups else shared).append(row)
+    yield from groups.items()
+    # Shared actions retain their original order, with removals last.
+    if shared:
+        yield None, shared
+
+
+def apply_rows(rows, state, undo):
+    unresolved = []
+    for row in reversed(rows) if undo else rows:
+        try:
+            change(row, state, undo)
+        except Blocked as exc:
+            if not undo:
+                raise Blocked(row["key"] + ": " + str(exc)) from exc
+            guard()
+            unresolved.append(row["key"] + ": " + str(exc))
+    require(not unresolved, " | ".join(unresolved))
 
 
 def run(action, serial):
@@ -355,8 +496,18 @@ def run(action, serial):
     undo = action == "rollback"
     if action == "apply":
         require(PLAN["readiness"] in {"ready", "check_permission_monitoring"}, "ADB gate blocked. Probe again.")
-        preflight(rows)
-        state = {"session": PLAN["session"], "phase": "applying", "rows": rows}
+        installed = packages()
+        state = {"session": PLAN["session"], "phase": "applying", "rows": rows, "apps": {}}
+        for pkg, group in batches(rows):
+            try:
+                preflight(group, installed)
+            except Blocked as exc:
+                if not pkg:
+                    raise
+                state["apps"][pkg] = "skipped"
+                log("[SKIPPED] " + pkg + ": " + str(exc))
+        require(any(state["apps"].get(p) != "skipped" for p, _ in batches(rows)),
+                "No eligible apps. Review the skipped checks.")
         save(state)
     else:
         require(JOURNAL.is_file(), "Missing journal")
@@ -365,23 +516,42 @@ def run(action, serial):
                 and all(all(actual[k] == v for k, v in expected.items())
                         for expected, actual in zip(rows, state["rows"])), "Journal does not match plan")
         rows = state["rows"]
-        if undo:
-            state["phase"] = "rolling_back"
-            save(state)
-        else:
-            require(state["phase"] in {"applied", "verified"}, "Apply incomplete or already rolled back")
-            state["phase"] = "applied"
-            save(state)
-    if action != "verify":
-        for row in (reversed(rows) if undo else rows):
-            try:
-                change(row, state, undo)
-            except Blocked as e:
-                raise Blocked(row["key"] + ": " + str(e)) from e
-        state["phase"] = "restoring" if undo else "applied"
+        if not undo:
+            require(state["phase"] in {"applied", "verified", "partial"}, "Apply incomplete or already rolled back")
+        state["phase"] = "rolling_back" if undo else "applied"
+        save(state)
+
+    failures = []
+    groups = list(batches(rows))
+    for pkg, group in reversed(groups) if undo else groups:
+        previous = state["apps"].get(pkg)
+        if previous == "skipped":
+            if not undo:
+                failures.append(pkg + " skipped")
+            continue
+        # Device, build, and profile errors must stop all writes.
+        guard()
+        try:
+            if action != "verify":
+                apply_rows(group, state, undo)
+            verify(group, undo, shared=pkg is None)
+            if pkg:
+                require(undo or previous != "failed", "Incomplete apply. Review journal.")
+                state["apps"][pkg] = "restored" if undo else "verified"
+                log("[APP] " + pkg + " " + state["apps"][pkg])
+        except Blocked as exc:
+            if not pkg and not undo:
+                raise
+            if pkg and action != "verify":
+                state["apps"][pkg] = "restore_failed" if undo else "failed"
+            failures.append((pkg or "shared") + ": " + str(exc))
+            log("[APP] " + failures[-1])
         save(state)
     guard()
-    verify(rows, undo)
+    if failures:
+        state["phase"] = "restore_failed" if undo else "partial"
+        save(state)
+        raise Blocked("Partial result. " + " | ".join(failures))
     state["phase"] = "rolled_back" if undo else "verified"
     save(state)
     if undo:

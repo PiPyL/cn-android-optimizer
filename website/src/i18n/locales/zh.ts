@@ -62,7 +62,7 @@ export const zh: LocaleDictionary = {
         status: '安全退出',
       },
     ],
-    specFooter: '支持数据线自动优化（缺 ADB 时 AI 主动帮你安装），也支持零电脑的手机端逐步清单。',
+    specFooter: '支持 USB 数据线、Android 11+ 受信任 Wi-Fi 无线调试（缺 ADB 时 AI 主动帮你安装），也支持零电脑的手机端逐步清单。',
   },
   pageActions: {
     groupLabel: '页面与桌面 AI 快捷操作',
@@ -155,22 +155,22 @@ export const zh: LocaleDictionary = {
     windowsTab: 'Windows PowerShell',
     copySnippet: '复制手动脚本',
     copiedSnippet: '手动脚本已复制。',
-    prereqHeading: '关于数据线与 ADB 安装',
+    prereqHeading: '关于 USB、无线调试与 ADB 安装',
     autoAdbNote:
-      '无需提前自行配置 ADB。开始对话后，若电脑缺少 ADB，AI 会主动询问并帮你自动安装 Android Platform-Tools，或者直接切到免电脑手动模式。',
+      '无需提前自行配置 ADB。开始对话后，若电脑缺少 ADB，AI 会主动询问并帮你自动安装 Android Platform-Tools，同时支持 USB 数据线和 Android 11+ 受信任家庭 Wi-Fi 无线调试（绝不使用旧版不加密的 adb tcpip 5555），或直接切到免电脑手动模式。',
     onDeviceNote:
-      "无 USB 时使用手机操作指南，更新后重新检测。",
+      '没有数据线时，Android 11+ 设备可在受信任 Wi-Fi 上通过无线调试连接（adb pair 与 adb connect，基于硬件 ro.serialno 绑定，重启换端口后 verify 和 rollback 仍有效），或使用无电脑手机清单。系统更新后请重新检测。',
   },
   definition: {
     heading: '透明可控的 4 步优化流程。',
     passage:
-      "CN Android Optimizer 3.0.0 (MIT, Python 3.9+). 先审核再应用. 保存原始值并在恢复后回读检查。 全局设置和 Doze 可能影响其他用户。 请先备份。无法保证数据恢复、银行应用及 NFC 的兼容性。",
+      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). 先审核再应用. 保存原始值并在恢复后回读检查。 全局设置和 Doze 可能影响其他用户。 请先备份。无法保证数据恢复、银行应用及 NFC 的兼容性。",
     howItWorksHeading: '发出消息后 AI 会按这 4 步执行',
     howItWorksSteps: [
       {
         step: '01',
         title: '你用日常语言描述问题',
-        detail: 'AI 询问你希望插线自动优化（缺 adb 时主动帮你装）还是使用无电脑手动清单。',
+        detail: 'AI 询问你希望使用 USB 数据线或 Android 11+ 受信任 Wi-Fi 无线调试自动优化（缺 adb 时主动帮你装），还是使用无电脑手动清单。',
       },
       {
         step: '02',
@@ -215,11 +215,14 @@ export const zh: LocaleDictionary = {
       playLinks: 'Google Play 配置与自带商店劫持链接',
       localeFonts: '应用语言 (MoreLocale 2)、粗体字体与安全键盘',
       gps: '城市里 Google Maps GPS 漂移',
-      noCable: '手边没有数据线（请给纯手机操作步骤）',
+      wirelessAdb: '在受信任 Wi-Fi 上使用 Android 11+ 无线调试（无需数据线）',
+      noCable: '手边没有数据线或电脑（请给纯手机操作步骤）',
     },
     aiPromptHeading: '专属提示词（复制粘贴发给 AI 即可）',
     aiPromptTemplate:
       '我有一台国行 {brand} ({os}) 手机，请用 cn-android-optimizer 帮我安全解决以下问题：{issues}。请用通俗易懂的语言说明，修改任何设置前先让我确认，并确保银行应用和系统 OTA 更新不受影响。',
+    aiPromptWirelessNote:
+      '我希望在受信任的家庭 Wi-Fi 上通过 Android 11+ 无线调试连接（adb pair 与 adb connect，不使用 USB 数据线）。',
     aiPromptNoCableNote: '我没有电脑和数据线，请使用无电脑手动模式。',
     copyPrompt: '复制发给 AI',
     copiedPrompt: '提示词已复制。',
@@ -241,7 +244,7 @@ export const zh: LocaleDictionary = {
       debloatSafe: "--debloat-safe + --recovery-record",
       oemTweaks: '--oem-tweaks (已验证厂商键值)',
     },
-    adbPrereqHeading: '该品牌 USB / ADB 注意事项',
+    adbPrereqHeading: '该品牌 USB / 无线调试 ADB 注意事项',
     clonedAppHeading: '应用分身菜单',
     androidAutoHeading: 'Android Auto 真实支持情况',
     hardLimitsHeading: '如实告知的硬限制（绝不虚报）',
@@ -367,7 +370,7 @@ export const zh: LocaleDictionary = {
       {
         question: '不懂命令行或编程也能使用 CN Android Optimizer 吗？',
         answer:
-          '完全可以。只需复制一句话粘贴到 Antigravity、Claude Code、Cursor、Codex CLI、OpenCode 或 Gemini CLI 即可自动安装，之后用日常中文或任意语言说出你的问题。缺 adb 时 AI 会主动询问并帮你安装，也可以直接切换无电脑手机设置清单。',
+          '完全可以。只需复制一句话粘贴到 Antigravity、Claude Code、Cursor、Codex CLI、OpenCode 或 Gemini CLI 即可自动安装，之后用日常中文或任意语言说出你的问题。AI 会主动询问是否通过 USB 数据线或 Android 11+ 受信任 Wi-Fi 无线调试优化（缺 adb 时主动帮你安装），也可直接切换无电脑手机设置清单。',
       },
       {
         question: '会影响银行应用、数字证件或官方 OTA 系统更新吗？',
@@ -382,7 +385,7 @@ export const zh: LocaleDictionary = {
       {
         question: '没有数据线或不想把手机连电脑怎么办？',
         answer:
-          "无 USB 时使用手机操作指南，更新后重新检测。",
+          'Android 11+ 手机在受信任的家庭 Wi-Fi 下无需数据线即可使用无线调试（adb pair 与 adb connect；硬件序列号绑定可确保重启换端口后 verify 和 rollback 依然有效，绝不使用旧版 adb tcpip 5555）。如不使用电脑，请直接按手机端手动清单操作，OTA 更新后重新检测。',
       },
       {
         question: '为什么明确不支持华为 HarmonyOS NEXT？',
@@ -404,7 +407,7 @@ export const zh: LocaleDictionary = {
       '面向全球用户的国行 {brand} ({os}) AI 对话优化、USB 前置说明、Red-Zone 红区保护清单、真实限制与手机端手动清单。',
     verifiedSdkLabel: '已验证最高 Android SDK',
     clonedFeatureLabel: '应用分身菜单',
-    adbPrereqTitle: 'USB / ADB 注意事项',
+    adbPrereqTitle: 'USB / 无线调试 ADB 注意事项',
     hardLimitsTitle: '真实硬限制（先看这里）',
     redZoneTitle: 'Red-Zone 核心系统保护清单',
     redZoneSubtitle: "请先备份。无法保证数据恢复、银行应用及 NFC 的兼容性。",
@@ -532,9 +535,26 @@ export const zh: LocaleDictionary = {
     primaryCta: '在 GitHub 点 Star',
     secondaryCta: '反馈问题 / 参与贡献',
   },
+  quickInstall: {
+    dialogTitle: '10 秒快速安装',
+    copiedBadge: '已自动复制安装指令',
+    readyBadge: '准备安装',
+    subtitle: '粘贴到你的桌面 AI 客户端中（Antigravity、Claude Code、Cursor、Codex、OpenCode、Gemini CLI）。',
+    tabAi: '粘贴给 AI',
+    tabNpx: 'npx 命令',
+    copyAgain: '重新复制',
+    copiedConfirm: '已复制',
+    copyFailed: '剪贴板访问被拦截，请手动选中上方内容复制。',
+    githubNote: 'MIT 开源，只读诊断且免 Root。前往 GitHub 仓库查看源码，如果对你有帮助欢迎点个 Star。',
+    openGithubCta: '前往 GitHub 点 Star',
+    viewFullGuide: '查看完整安装步骤',
+    closeLabel: '关闭快速安装对话框',
+    postCopyNudge: '有帮助？',
+    postCopyStarLink: '在 GitHub 点 Star',
+  },
   footer: {
     tagline: '面向全球用户的国行安卓免 Root 开源对话式 AI Skill。',
-    metaLine: "MIT · 3.0.0 · Python 3.9+",
+    metaLine: "MIT · 3.1.0 · Python 3.9+",
     oemGuidesHeading: '品牌指南',
     surfacesHeading: 'AI 与索引入口',
     languagesHeading: '支持语言',

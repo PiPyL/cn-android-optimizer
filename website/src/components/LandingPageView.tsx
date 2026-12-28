@@ -14,6 +14,7 @@ import {
   oemPath,
   type Locale,
 } from '@/lib/site';
+import { HeroInstallCta } from './HeroInstallCta';
 import { InstallTabs } from './InstallTabs';
 import { JsonLd } from './JsonLd';
 import { OemSimulator } from './OemSimulator';
@@ -98,14 +99,10 @@ export function LandingPageView({ locale }: LandingPageViewProps) {
                 </p>
 
                 <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <a href="#install" className="btn-primary">
-                    <span>{t.hero.primaryCta}</span>
-                    <ArrowRight
-                      className="h-4 w-4 rtl:rotate-180"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </a>
+                  <HeroInstallCta
+                    label={t.hero.primaryCta}
+                    quickInstall={t.quickInstall}
+                  />
                   <a href="#prompts" className="btn-secondary">
                     {t.hero.secondaryCta}
                   </a>
@@ -249,7 +246,7 @@ export function LandingPageView({ locale }: LandingPageViewProps) {
             </div>
 
             <div className="mt-8">
-              <InstallTabs labels={t.installSection} />
+              <InstallTabs labels={t.installSection} quickInstall={t.quickInstall} />
             </div>
           </div>
         </section>

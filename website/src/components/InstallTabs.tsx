@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  ArrowUpRight,
   Check,
   ChevronDown,
   Copy,
   MessageSquare,
   Smartphone,
+  Star,
   Terminal,
   Usb,
 } from 'lucide-react';
@@ -19,15 +21,18 @@ import {
   buildInstallSnippet,
 } from '@/data/installers';
 import type { LocaleDictionary } from '@/i18n/types';
+import { REPO_URL } from '@/lib/site';
 
 interface InstallTabsProps {
   labels: LocaleDictionary['installSection'];
+  quickInstall: LocaleDictionary['quickInstall'];
 }
 
-export function InstallTabs({ labels }: InstallTabsProps) {
+export function InstallTabs({ labels, quickInstall }: InstallTabsProps) {
   const [selectedId, setSelectedId] = useState(AGENT_INSTALL_TARGETS[0].id);
   const [platform, setPlatform] = useState<'unix' | 'windows'>('unix');
   const [copiedTarget, setCopiedTarget] = useState<'option1' | 'option2' | 'option3' | null>(null);
+  const [lastCopied, setLastCopied] = useState<'option1' | 'option2' | 'option3' | null>(null);
 
   const activeTarget =
     AGENT_INSTALL_TARGETS.find((t) => t.id === selectedId) ?? AGENT_INSTALL_TARGETS[0];
@@ -37,6 +42,7 @@ export function InstallTabs({ labels }: InstallTabsProps) {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedTarget(key);
+      setLastCopied(key);
       window.setTimeout(() => {
         setCopiedTarget((current) => (current === key ? null : current));
       }, 2200);
@@ -105,6 +111,21 @@ export function InstallTabs({ labels }: InstallTabsProps) {
                 {copiedTarget === 'option1' ? labels.option1Copied : labels.option1Button}
               </span>
             </button>
+            {lastCopied === 'option1' && (
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium underline underline-offset-4"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                <Star className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {quickInstall.postCopyNudge} {quickInstall.postCopyStarLink}
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />
+              </a>
+            )}
           </div>
         </div>
 
@@ -142,7 +163,7 @@ export function InstallTabs({ labels }: InstallTabsProps) {
             </pre>
           </div>
 
-          <div className="mt-5">
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => void copyText('option2', NPX_INSTALL_COMMAND)}
@@ -157,6 +178,21 @@ export function InstallTabs({ labels }: InstallTabsProps) {
                 {copiedTarget === 'option2' ? labels.option2Copied : labels.option2Button}
               </span>
             </button>
+            {lastCopied === 'option2' && (
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium underline underline-offset-4"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                <Star className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {quickInstall.postCopyNudge} {quickInstall.postCopyStarLink}
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -304,6 +340,24 @@ export function InstallTabs({ labels }: InstallTabsProps) {
                 </span>
               </button>
             </div>
+
+            {lastCopied === 'option3' && (
+              <div className="mt-2">
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium underline underline-offset-4"
+                  style={{ color: 'var(--accent-text)' }}
+                >
+                  <Star className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    {quickInstall.postCopyNudge} {quickInstall.postCopyStarLink}
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              </div>
+            )}
 
             <pre className="code-block mt-3 p-4" dir="ltr">
               <code>{snippet}</code>

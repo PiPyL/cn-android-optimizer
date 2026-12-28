@@ -9,8 +9,8 @@ const OUT_DIR = path.resolve(process.cwd(), 'public/og');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const SITE_NAME = 'CN Android Optimizer';
-const VERSION = '3.0.0';
-const LAST_VERIFIED = '2026-12-25';
+const VERSION = '3.1.0';
+const LAST_VERIFIED = '2026-12-28';
 
 function makeElement(type, props, ...children) {
   const flat = children.flat().filter((c) => c !== null && c !== undefined && c !== false);

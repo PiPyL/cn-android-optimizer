@@ -138,11 +138,12 @@ export interface LocaleDictionary {
     cliPlatformWindows: string;
     issuesLabel: string;
     issues: Record<
-      'notifications' | 'voice' | 'batteryAds' | 'playLinks' | 'localeFonts' | 'gps' | 'noCable',
+      'notifications' | 'voice' | 'batteryAds' | 'playLinks' | 'localeFonts' | 'gps' | 'wirelessAdb' | 'noCable',
       string
     >;
     aiPromptHeading: string;
     aiPromptTemplate: string;
+    aiPromptWirelessNote: string;
     aiPromptNoCableNote: string;
     copyPrompt: string;
     copiedPrompt: string;
@@ -210,6 +211,23 @@ export interface LocaleDictionary {
     oemCompactBody: string;
     primaryCta: string;
     secondaryCta: string;
+  };
+  quickInstall: {
+    dialogTitle: string;
+    copiedBadge: string;
+    readyBadge: string;
+    subtitle: string;
+    tabAi: string;
+    tabNpx: string;
+    copyAgain: string;
+    copiedConfirm: string;
+    copyFailed: string;
+    githubNote: string;
+    openGithubCta: string;
+    viewFullGuide: string;
+    closeLabel: string;
+    postCopyNudge: string;
+    postCopyStarLink: string;
   };
   oemPage: {
     breadcrumbHome: string;

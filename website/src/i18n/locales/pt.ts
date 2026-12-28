@@ -62,7 +62,7 @@ export const pt: LocaleDictionary = {
         status: 'VERIFICADO',
       },
     ],
-    specFooter: 'Funciona com cabo USB (sua IA oferece instalar o ADB) ou totalmente sem cabo no Modo Sem PC.',
+    specFooter: 'Funciona com cabo USB, Depuração sem fio Android 11+ em Wi-Fi confiável (sua IA oferece instalar o ADB) ou totalmente sem PC.',
   },
   pageActions: {
     groupLabel: 'Ações da página e IA desktop',
@@ -155,22 +155,22 @@ export const pt: LocaleDictionary = {
     windowsTab: 'Windows PowerShell',
     copySnippet: 'Copiar Script Manual',
     copiedSnippet: 'Script copiado.',
-    prereqHeading: 'Sobre cabo USB e ADB',
+    prereqHeading: 'Sobre USB, Depuração sem fio e ADB',
     autoAdbNote:
-      'Você não precisa instalar o ADB antes. Ao iniciar o chat, sua IA oferece instalar o Android Platform-Tools automaticamente se faltar, ou muda para o Modo Sem PC.',
+      'Você não precisa instalar o ADB antes. Ao iniciar o chat, sua IA oferece instalar o Android Platform-Tools automaticamente se faltar, funciona por cabo USB ou Depuração sem fio Android 11+ em Wi-Fi confiável (nunca adb tcpip 5555 legado), ou muda para o Modo Sem PC.',
     onDeviceNote:
-      "Sem USB use o guia do telefone. Verifique de novo após atualizar.",
+      'Sem cabo USB, aparelhos Android 11+ em Wi-Fi confiável podem conectar por Depuração sem fio (adb pair e adb connect, com vínculo de hardware ro.serialno para que verify e rollback sobrevivam a mudanças de porta após reiniciar), ou usar o guia manual sem PC. Verifique de novo após uma atualização OTA.',
   },
   definition: {
     heading: 'Como funciona em 4 passos transparentes.',
     passage:
-      "CN Android Optimizer 3.0.0 (MIT, Python 3.9+). Revisar antes de aplicar. Salva os valores iniciais e confere a restauração. Ajustes globais e Doze podem afetar outros perfis. Faça uma cópia. Não há garantia de recuperação dos dados nem de compatibilidade com bancos e NFC.",
+      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). Revisar antes de aplicar. Salva os valores iniciais e confere a restauração. Ajustes globais e Doze podem afetar outros perfis. Faça uma cópia. Não há garantia de recuperação dos dados nem de compatibilidade com bancos e NFC.",
     howItWorksHeading: 'O que acontece após você enviar sua mensagem',
     howItWorksSteps: [
       {
         step: '01',
         title: 'Você descreve o problema',
-        detail: 'Sua IA pergunta se prefere otimização automática por USB (oferecendo instalar o adb) ou checklist sem cabo.',
+        detail: 'Sua IA pergunta se prefere otimização por cabo USB ou Depuração sem fio Android 11+ em Wi-Fi confiável (oferecendo instalar o adb), ou checklist manual no celular.',
       },
       {
         step: '02',
@@ -215,11 +215,14 @@ export const pt: LocaleDictionary = {
       playLinks: 'Google Play Store e loja chinesa roubando links',
       localeFonts: 'Idioma de apps (MoreLocale 2), fontes em negrito e Teclado seguro',
       gps: 'GPS do Google Maps impreciso na cidade',
-      noCable: 'Não tenho cabo USB (quero apenas passos no celular)',
+      wirelessAdb: 'Usar Depuração sem fio Android 11+ em Wi-Fi confiável (sem cabo USB)',
+      noCable: 'Não tenho cabo USB nem PC (quero apenas passos no celular)',
     },
     aiPromptHeading: 'Mensagem pronta para copiar e colar na sua IA',
     aiPromptTemplate:
       'Tenho um celular chinês {brand} ({os}). Use cn-android-optimizer para me ajudar a corrigir com segurança: {issues}. Explique em linguagem simples, peça confirmação antes de alterar algo e mantenha meus bancos e atualizações OTA seguros.',
+    aiPromptWirelessNote:
+      'Quero conectar via Depuração sem fio Android 11+ na minha rede Wi-Fi doméstica confiável (adb pair e adb connect, sem cabo USB).',
     aiPromptNoCableNote: 'Não tenho computador nem cabo USB, use o Modo Sem PC.',
     copyPrompt: 'Copiar Mensagem para IA',
     copiedPrompt: 'Mensagem copiada.',
@@ -241,7 +244,7 @@ export const pt: LocaleDictionary = {
       debloatSafe: "--debloat-safe + --recovery-record",
       oemTweaks: '--oem-tweaks (Chaves OEM verificadas)',
     },
-    adbPrereqHeading: 'Nota USB / ADB desta marca',
+    adbPrereqHeading: 'Nota USB / ADB sem fio desta marca',
     clonedAppHeading: 'Menu de Apps Clonados',
     androidAutoHeading: 'Realidade do Android Auto',
     hardLimitsHeading: 'Limites reais (Sem promessas falsas)',
@@ -367,7 +370,7 @@ export const pt: LocaleDictionary = {
       {
         question: 'Preciso saber usar terminal ou programar para usar o CN Android Optimizer?',
         answer:
-          'Não. Cole uma frase no Antigravity, Claude Code, Cursor, Codex CLI, OpenCode ou Gemini CLI para instalar e depois converse no seu idioma sobre o que quer ajustar. Sua IA oferece instalar o adb automaticamente ou entrega o checklist sem PC.',
+          'Não. Cole uma frase no Antigravity, Claude Code, Cursor, Codex CLI, OpenCode ou Gemini CLI para instalar e depois converse no seu idioma sobre o que quer ajustar. Sua IA oferece instalar o adb automaticamente para cabo USB ou Depuração sem fio Android 11+ em Wi-Fi confiável, ou entrega o checklist sem PC.',
       },
       {
         question: 'Isso afeta meus dados, bancos, ID digital ou atualizações OTA?',
@@ -382,7 +385,7 @@ export const pt: LocaleDictionary = {
       {
         question: 'E se eu não tiver cabo USB ou não quiser ligar o celular no PC?',
         answer:
-          "Sem USB use o guia do telefone. Verifique de novo após atualizar.",
+          'No Android 11+ em Wi-Fi doméstico confiável você pode conectar sem cabo via Depuração sem fio (adb pair e adb connect; o vínculo por serial de hardware mantém verify e rollback funcionando mesmo se a porta mudar após reiniciar, e o adb tcpip 5555 antigo nunca é usado). Caso contrário, use o guia manual no celular e verifique de novo após uma atualização OTA.',
       },
       {
         question: 'Por que o Huawei HarmonyOS NEXT não é suportado?',
@@ -404,7 +407,7 @@ export const pt: LocaleDictionary = {
       'Configuração com IA em linguagem simples, requisitos USB, lista Red-Zone protegida, limites reais e checklist manual para {brand} ({os}).',
     verifiedSdkLabel: 'Verificado até Android SDK',
     clonedFeatureLabel: 'Menu de apps clonados',
-    adbPrereqTitle: 'Notas USB / ADB da marca',
+    adbPrereqTitle: 'Notas USB / ADB sem fio da marca',
     hardLimitsTitle: 'Limites reais (Leia primeiro)',
     redZoneTitle: 'Lista Red-Zone protegida',
     redZoneSubtitle: "Faça uma cópia. Não há garantia de recuperação dos dados nem de compatibilidade com bancos e NFC.",
@@ -532,9 +535,26 @@ export const pt: LocaleDictionary = {
     primaryCta: 'Dar estrela no GitHub',
     secondaryCta: 'Relatar problema / Contribuir',
   },
+  quickInstall: {
+    dialogTitle: 'Instalação rápida em 10 segundos',
+    copiedBadge: 'Instrução copiada',
+    readyBadge: 'Pronto para instalar',
+    subtitle: 'Cole no seu agente de IA para desktop (Antigravity, Claude Code, Cursor, Codex, OpenCode ou Gemini CLI).',
+    tabAi: 'Colar na IA',
+    tabNpx: 'Comando npx',
+    copyAgain: 'Copiar novamente',
+    copiedConfirm: 'Copiado',
+    copyFailed: 'A área de transferência foi bloqueada. Selecione e copie o texto manualmente.',
+    githubNote: 'Open source MIT, diagnóstico somente leitura e sem root. Abra o GitHub para revisar o código e deixar uma estrela se ajudar.',
+    openGithubCta: 'Abrir GitHub e dar estrela',
+    viewFullGuide: 'Ver guia completo abaixo',
+    closeLabel: 'Fechar diálogo de instalação rápida',
+    postCopyNudge: 'Útil?',
+    postCopyStarLink: 'Dar estrela no GitHub',
+  },
   footer: {
     tagline: 'Skill IA open-source em linguagem simples para celulares Android chineses importados no mundo todo.',
-    metaLine: "MIT · 3.0.0 · Python 3.9+",
+    metaLine: "MIT · 3.1.0 · Python 3.9+",
     oemGuidesHeading: 'Guias por Marca',
     surfacesHeading: 'Superfícies IA e Descoberta',
     languagesHeading: 'Idiomas',

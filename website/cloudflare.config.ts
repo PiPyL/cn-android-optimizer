@@ -25,6 +25,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      WEB_ANALYTICS_TOKEN: bindings.text("719a306559df42a49acf77d6abcf2472"),
     },
   }),
 });

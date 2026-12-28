@@ -25,7 +25,9 @@ from sanitize_snapshot import sanitize_text  # noqa: E402
 
 
 import secrets
-from device_policy import digest, rom_version
+from device_policy import digest, is_ip_port_transport, is_wireless_transport, rom_version, valid_hw_serial
+from plan_runtime import appop_mode, Blocked
+import notification_diagnostics
 
 
 def load_oem_capabilities() -> dict[str, Any]:
@@ -251,32 +253,22 @@ def parse_appops_block(text: str) -> dict[str, dict[str, str]]:
     """Parse per-op `appops get --user 0 <pkg> <OP>` blocks (supporting both `OP: mode` and `Uid mode: mode`)."""
     out: dict[str, dict[str, str]] = {}
     cur_pkg: Optional[str] = None
-    cur_op: Optional[str] = None
-    for raw in text.splitlines():
-        line = raw.strip()
-        if line.startswith("PKG="):
-            cur_pkg = line.split("=", 1)[1].strip()
-            cur_op = None
-            out[cur_pkg] = {}
-            continue
-        if line.startswith("OP="):
-            op_val = line.split("=", 1)[1].strip()
-            cur_op = op_val if op_val in TRACKED_APPOPS else None
-            continue
-        if not cur_pkg:
-            continue
-        matched_explicit = False
-        for op in TRACKED_APPOPS:
-            m = re.search(rf"\b{op}:\s*(allow|ignore|deny|default|foreground)\b", line, re.I)
-            if m:
-                out[cur_pkg][op] = m.group(1).lower()
-                matched_explicit = True
-        if not matched_explicit and cur_op:
-            if line.rstrip(".") == "No operations":
-                out[cur_pkg][cur_op] = "default"
-            m_uid = re.search(r"\bUid mode:\s*(allow|ignore|deny|default|foreground)\b", line, re.I)
-            if m_uid:
-                out[cur_pkg][cur_op] = m_uid.group(1).lower()
+    for section in re.split(r"(?m)^PKG=", text)[1:]:
+        cur_pkg, _, body = section.partition("\n")
+        cur_pkg = cur_pkg.strip()
+        out[cur_pkg] = {}
+        for entry in re.split(r"(?m)^OP=", body)[1:]:
+            op, _, raw = entry.partition("\n")
+            op = op.strip()
+            if op not in TRACKED_APPOPS:
+                continue
+            # UID-only results are advisory. The runner never changes a shared UID.
+            uid = re.fullmatch(r"Uid mode:\s*(allow|ignore|deny|default|foreground)", raw.strip(), re.I)
+            try:
+                out[cur_pkg][op] = uid[1].lower() if uid else appop_mode(raw, op)
+            except Blocked:
+                continue
+
     return out
 
 
@@ -347,6 +339,19 @@ def _run_adb(serial: Optional[str], *args: str, timeout: int = 20) -> tuple[int,
     return p.returncode, p.stdout, p.stderr
 
 
+def _read_hw_serial(transport_serial: str) -> str:
+    for prop in ("ro.serialno", "ro.boot.serialno"):
+        try:
+            rc, out, _ = _run_adb(transport_serial, "shell", "getprop", prop, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if rc == 0:
+            val = valid_hw_serial(out)
+            if val:
+                return val
+    return ""
+
+
 def pick_device(requested_serial: Optional[str]) -> tuple[str, str]:
     """Verify adb binary and return (serial, state), ignoring daemon startup banners."""
     if not shutil.which("adb"):
@@ -381,6 +386,14 @@ def pick_device(requested_serial: Optional[str]) -> tuple[str, str]:
                 return ser, state
         raise RuntimeError(f"DEVICE_NOT_FOUND: Serial '{requested_serial}' not found.")
     if len(devices) > 1:
+        if all(st == "device" for _, st in devices) and any(is_wireless_transport(s) for s, _ in devices):
+            hw_values = [_read_hw_serial(s) for s, _ in devices]
+            if all(hw_values) and len(set(hw_values)) == 1:
+                usb = [s for s, _ in devices if not is_wireless_transport(s)]
+                if usb:
+                    return usb[0], "device"
+                ip_port = [s for s, _ in devices if is_ip_port_transport(s)]
+                return (ip_port[0] if ip_port else devices[0][0]), "device"
         names = ", ".join(f"{s}({st})" for s, st in devices)
         raise RuntimeError(f"MULTIPLE_DEVICES: Pass --serial <id>. Found: {names}")
     return devices[0]
@@ -394,13 +407,15 @@ def collect_live_probe(serial: Optional[str], redact_serial: bool = False, apps=
         )
     if dev_state != "device":
         raise RuntimeError(
-            f"DEVICE_NOT_READY: Device is in state '{dev_state}'. Unlock phone and tap Allow on USB debugging prompt."
+            f"DEVICE_NOT_READY: Device is in state '{dev_state}'. Unlock phone and tap Allow on the USB/wireless debugging prompt, or reconnect Wireless Debugging."
         )
 
     redzone = load_redzone()
     oem_caps = load_oem_capabilities().get("oems", {})
 
     base_props = [
+        "ro.serialno",
+        "ro.boot.serialno",
         "ro.vivo.os.name", "ro.build.version.ota", "ro.oxygen.version", "ro.build.version.oplusrom",
         "ro.product.brand",
         "ro.product.manufacturer",
@@ -457,6 +472,7 @@ echo "global.assisted_gps_enabled=$(settings get global assisted_gps_enabled 2>/
 echo "global.wifi_scan_always_enabled=$(settings get global wifi_scan_always_enabled 2>/dev/null)"
 echo "global.ble_scan_always_enabled=$(settings get global ble_scan_always_enabled 2>/dev/null)"
 echo "global.adb_enabled=$(settings get global adb_enabled 2>/dev/null)"
+echo "global.adb_wifi_enabled=$(settings get global adb_wifi_enabled 2>/dev/null)"
 echo "global.development_settings_enabled=$(settings get global development_settings_enabled 2>/dev/null)"
 {oem_settings_lines}
 echo "___MARKET_HANDLER___"
@@ -564,11 +580,14 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
     notify_targets = {pkg: ["android.permission.POST_NOTIFICATIONS"]
                       for key in ("messaging_core", "banking_and_payments")
                       for pkg in installed_by_cat.get(key, [])}
+    unavailable_apps = []
     for pkg in apps or []:
+        pkg = pkg.strip()
         if not re.fullmatch(r"[A-Za-z][\w]*(?:\.[A-Za-z]\w*)+", pkg, re.ASCII):
             raise RuntimeError("INVALID_PACKAGE")
         if pkg not in installed_u0:
-            raise RuntimeError(f"Package unavailable on user 0: {pkg}")
+            unavailable_apps.append(pkg)
+            continue
         notify_targets[pkg] = ["android.permission.POST_NOTIFICATIONS"]
     all_perm_targets: dict[str, list[str]] = {}
     for src_map in (
@@ -705,8 +724,14 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
     }
     security_exit = {
         "adb_enabled": settings.get("global.adb_enabled", ""),
+        "adb_wifi_enabled": settings.get("global.adb_wifi_enabled", ""),
         "development_settings_enabled": settings.get("global.development_settings_enabled", ""),
     }
+    hw_serial = valid_hw_serial(props.get("ro.serialno", ""), props.get("ro.boot.serialno", ""))
+    transport_type = "wireless" if is_wireless_transport(dev_serial) else "usb"
+    binding_identity = hw_serial or dev_serial
+    binding_source = "ro.serialno" if hw_serial else "transport"
+    extra_redactions = [s for s in (dev_serial, hw_serial) if s] if redact_serial else None
 
     installed_oem_stores = [
         p for p in redzone.get("oem_app_stores", {}).get(os_family, []) if p in installed_u0
@@ -747,7 +772,7 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
             timeout=10,
         )
         voice_errors = [
-            sanitize_text(l, redact_serial=redact_serial, extra_secrets=[dev_serial] if redact_serial else None)
+            sanitize_text(l, redact_serial=redact_serial, extra_secrets=extra_redactions)
             for l in log_out.splitlines()
             if l.strip()
         ]
@@ -772,16 +797,23 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
     vi_dump = sections.get("VOICEINTERACTION", "")
     vi_active = "(No active implementation)" not in vi_dump and "mComponent=" in vi_dump
 
+    sdk = int(props["ro.build.version.sdk"]) if props.get("ro.build.version.sdk", "").isdigit() else None
+    notification_permissions = {
+        pkg: perms_report.get(pkg, {}).get("android.permission.POST_NOTIFICATIONS") for pkg in notify_targets
+    }
+    notifications = notification_diagnostics.collect(
+        _run_adb, dev_serial, notify_targets, uid_map, sec2, disabled_u0, notification_permissions, sdk or 0)
+    notifications["unavailable"] = unavailable_apps
     salt = secrets.token_hex(16)
     return {
         "schema_version": 2,
         "gms_functional_test": "unverified",
-        "notification_permissions_user0": {
-            pkg: perms_report.get(pkg, {}).get("android.permission.POST_NOTIFICATIONS") for pkg in notify_targets
-        },
+        "notification_permissions_user0": notification_permissions,
+        "notifications": notifications,
         "probed_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "device": {
-            "binding": {"salt": salt, "digest": digest([salt, dev_serial])},
+            "binding": {"salt": salt, "digest": digest([salt, binding_identity]), "source": binding_source},
+            "transport": transport_type,
             "rom_version": rom_version({"os_family": os_family, "build_display": props.get("ro.build.display.id", "")}, props),
             "serial": "[REDACTED_SERIAL]" if redact_serial else dev_serial,
             "brand": props.get("ro.product.brand", ""),
@@ -789,7 +821,7 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
             "model": props.get("ro.product.model", ""),
             "device": props.get("ro.product.device", ""),
             "android_release": props.get("ro.build.version.release", ""),
-            "sdk": int(props["ro.build.version.sdk"]) if props.get("ro.build.version.sdk", "").isdigit() else None,
+            "sdk": sdk,
             "build_display": props.get("ro.build.display.id", ""),
             "os_family": os_family,
             "oem_profile": OEM_PROFILE_MAP.get(os_family, OEM_PROFILE_MAP["generic_aosp"]),

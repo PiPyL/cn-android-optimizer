@@ -4,6 +4,37 @@ interface AssetsFetcher {
 
 interface Env {
   ASSETS: AssetsFetcher;
+  WEB_ANALYTICS_TOKEN?: string;
+}
+
+interface HtmlRewriterElement {
+  append(content: string, options?: { html?: boolean }): void;
+}
+
+interface HtmlRewriterInstance {
+  on(selector: string, handlers: { element(el: HtmlRewriterElement): void }): HtmlRewriterInstance;
+  transform(response: Response): Response;
+}
+
+declare const HTMLRewriter: new () => HtmlRewriterInstance;
+
+function validAnalyticsToken(rawToken: string | undefined): string | null {
+  const token = rawToken?.trim();
+  if (!token || !/^[a-z0-9_-]+$/i.test(token)) {
+    return null;
+  }
+  return token;
+}
+
+function injectWebAnalytics(response: Response, token: string): Response {
+  const snippet = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
+  return new HTMLRewriter()
+    .on('body', {
+      element(el) {
+        el.append(snippet, { html: true });
+      },
+    })
+    .transform(response);
 }
 
 function prefersMarkdown(acceptHeader: string | null): boolean {
@@ -93,7 +124,7 @@ export default {
       }
     }
 
-    // 5. Standard HTML / static asset response with Vary: Accept
+    // 5. Standard HTML / static asset response with Vary: Accept (+ Web Analytics beacon on HTML only)
     const assetRes = await env.ASSETS.fetch(request);
     const contentType = assetRes.headers.get('content-type') || '';
     if (contentType.includes('text/html')) {
@@ -104,11 +135,20 @@ export default {
       } else if (!existingVary.toLowerCase().includes('accept')) {
         headers.set('Vary', `${existingVary}, Accept`);
       }
-      return new Response(assetRes.body, {
+      const analyticsToken =
+        request.method !== 'HEAD' && assetRes.status !== 304 && assetRes.body !== null
+          ? validAnalyticsToken(env.WEB_ANALYTICS_TOKEN)
+          : null;
+      if (analyticsToken) {
+        headers.delete('etag');
+        headers.delete('content-length');
+      }
+      const htmlRes = new Response(assetRes.body, {
         status: assetRes.status,
         statusText: assetRes.statusText,
         headers,
       });
+      return analyticsToken ? injectWebAnalytics(htmlRes, analyticsToken) : htmlRes;
     }
 
     return assetRes;

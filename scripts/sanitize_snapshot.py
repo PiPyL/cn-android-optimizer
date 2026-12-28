@@ -32,8 +32,16 @@ GETPROP_SERIAL_RE = re.compile(
     r"(?i)(\[ro\.(?:boot\.)?serialno\]\s*:\s*\[)([^\]]+)(\])"
 )
 SERIAL_KV_RE = re.compile(
-    r"(?i)(\"?\b(?:ro\.(?:boot\.)?serialno|device_?serial|serial)\b\"?\s*[:=]\s*\"?|^\s*Device\s*:\s*)([A-Za-z0-9_-]{6,})",
+    r"(?i)(\"?\b(?:ro\.(?:boot\.)?serialno|device_?serial|serial)\b\"?\s*[:=]\s*\"?|^\s*Device\s*:\s*)((?:\[[0-9a-fA-F:]*:[0-9a-fA-F:.]+(?:%[A-Za-z0-9._-]+)?\]:\d{2,5}|[A-Za-z0-9._:-]{4,}))",
     re.MULTILINE,
+)
+WIRELESS_ADB_MDNS_RE = re.compile(
+    r"\badb-[A-Za-z0-9._-]+?(?:\.|\s+)(?:_adb-tls-(?:connect|pairing)|_adb)\._tcp(?:\.local)?\.?",
+    re.IGNORECASE,
+)
+WIRELESS_ADB_IP_PORT_RE = re.compile(
+    r"(?:\[[0-9a-fA-F:]*:[0-9a-fA-F:.]+(?:%[A-Za-z0-9._-]+)?\]|\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])(?:\.\d{1,3}){2}|169\.254(?:\.\d{1,3}){2}|127\.0\.0\.1)):\d{2,5}\b",
+    re.IGNORECASE,
 )
 INTL_PHONE_RE = re.compile(
     r"(?<![A-Za-z0-9+])(?:\+[1-9]\d{0,2}[\s.-]?(?:\(\d{1,4}\)[\s.-]?)?(?:\d[\s.-]?){6,12}\d)(?!\d)"
@@ -117,6 +125,8 @@ def sanitize_text(
     if redact_serial:
         out = GETPROP_SERIAL_RE.sub(r"\1[REDACTED_SERIAL]\3", out)
         out = SERIAL_KV_RE.sub(r"\1[REDACTED_SERIAL]", out)
+        out = WIRELESS_ADB_MDNS_RE.sub("[REDACTED_SERIAL]", out)
+        out = WIRELESS_ADB_IP_PORT_RE.sub("[REDACTED_SERIAL]", out)
     if redact_banking:
         pkgs = _banking_pkgs if _banking_pkgs is not None else _load_banking_packages()
         bmap = _banking_map if _banking_map is not None else {}

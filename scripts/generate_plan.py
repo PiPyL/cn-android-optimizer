@@ -19,8 +19,9 @@ REDZONE_PATH = SKILL_ROOT / "references" / "safety-redzone.json"
 OEM_CAP_PATH = SKILL_ROOT / "references" / "oem-capabilities.json"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from device_policy import digest, removal_allowed
+from device_policy import digest, removal_allowed, validate_binding
 from plan_runtime import actions
+from notification_guide import guide, SYMPTOMS
 from validate_actions import validate_actions_payload, is_redzone_package as protected  # noqa: E402
 
 
@@ -51,7 +52,7 @@ def sanitize_comment(text: str) -> str:
 
 
 def validate_package(pkg: str) -> str:
-    if not VALID_PKG_RE.match(pkg):
+    if not VALID_PKG_RE.fullmatch(pkg):
         raise ValueError(f"INVALID_PACKAGE: Rejected unsafe package identifier '{pkg}'.")
     return pkg
 
@@ -124,7 +125,7 @@ def select_doze_core_apps(
     custom_keep: Optional[list[str]] = None,
     allow_large_whitelist: bool = False,
 ) -> tuple[list[str], list[str]]:
-    """Select lean Doze whitelist within soft cap (FCM core -> banking -> messaging)."""
+    """Honor explicit targets first, then reserve room for chat and banking apps."""
     warnings: list[str] = []
     cap = int(redzone.get("doze_whitelist_soft_cap", 18))
     cats = probe.get("installed_categories", {})
@@ -135,8 +136,10 @@ def select_doze_core_apps(
     fcm = cats.get("google_fcm_core", [p for p in cats.get("google_core", [])
                                      if p in {"com.google.android.gms", "com.google.android.gsf"}])
     banks = cats.get("banking_and_payments", cats.get("banking_vn", []))
-    messages = sorted(cats.get("messaging_core", []), key=lambda p: p != "com.zing.zalo")
-    ordered = list(dict.fromkeys(validate_package(p) for p in priority + fcm + banks + messages))
+    messages = cats.get("messaging_core", [])
+    preferred = ("com.zing.zalo", "com.facebook.orca", "com.whatsapp", "org.telegram.messenger")
+    chats = [pkg for pkg in preferred if pkg in messages]
+    ordered = list(dict.fromkeys(validate_package(p) for p in priority + fcm + chats + banks + messages))
     if len(ordered) > cap and not allow_large_whitelist:
         trimmed = ordered[cap:]
         ordered = ordered[:cap]
@@ -168,6 +171,8 @@ def build_plan(
     trim_apps=None,
     reduce_scans=False,
     maps_mic=False,
+    symptom="delay",
+    lang="en",
     extra_actions_payload: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Compute a deterministic, validated, scoped plan from probe.json."""
@@ -601,17 +606,48 @@ def build_plan(
     device = probe["device"]
     binding = device.get("binding")
     serial = device.get("serial")
-    if not binding and serial and not serial.startswith("["):
+    if binding is not None:
+        salt, digest_hex, source = validate_binding(binding)
+        binding = {"salt": salt, "digest": digest_hex, "source": source}
+    elif serial and not serial.startswith("["):
         salt = secrets.token_hex(16)
-        binding = {"salt": salt, "digest": digest([salt, serial])}
+        binding = {"salt": salt, "digest": digest([salt, serial]), "source": "transport"}
     if not binding:
         raise ValueError("No device binding. Run probe.py again with --redact-serial.")
+    if device.get("transport") == "wireless" and binding.get("source") != "ro.serialno":
+        warnings.append(
+            "Wireless ADB device did not expose a hardware serial (ro.serialno); "
+            "probe over USB before applying if you need verify/rollback to survive a wireless port change after reboot."
+        )
     if clean_debloat:
         warnings.append("Review recovery for this exact build before removal. Data and reinstall are not guaranteed.")
     if set(clean_debloat) & set(custom_keep or []):
         raise ValueError("Cannot keep and remove the same app.")
-    notify = [p for p in core_wl if p in probe.get("notification_permissions_user0", {})
-              or p == "com.zing.zalo"]
+    diagnostics = probe.get("notifications", {})
+    if diagnostics.get("diagnostic_error"):
+        warnings.append(
+            "Notification diagnostics were incomplete ("
+            + str(diagnostics["diagnostic_error"])
+            + "); verify app channels and background data manually."
+        )
+    targets = [p for p in core_wl if p not in {"com.google.android.gms", "com.google.android.gsf"}]
+    notify = [p for p in targets if p in probe.get("notification_permissions_user0", {})
+              or p == "com.zing.zalo" or p in diagnostics.get("apps", {})]
+    banks = set(cats.get("banking_and_payments", cats.get("banking_vn", [])))
+    checks = {}
+    for pkg in targets:
+        issue = "bank" if symptom == "delay" and pkg in banks else symptom
+        checks[pkg] = list(guide(probe, pkg, issue, lang))
+        app = diagnostics.get("apps", {}).get(pkg, {})
+        if app.get("stopped") or app.get("suspended") or app.get("disabled"):
+            warnings.append("Stopped, suspended or disabled. Check manually before relying on alerts: " + pkg)
+        channels = app.get("channels") or {}
+        if channels.get("calls_blocked") or channels.get("calls_quiet"):
+            warnings.append("Possible blocked or quiet call channel. Check on the phone: " + pkg)
+        if app.get("data_denied"):
+            warnings.append("Background mobile data restricted: " + pkg)
+        if pkg in diagnostics.get("unavailable", []):
+            warnings.append("Unavailable on owner profile: " + pkg)
     if (device.get("sdk") or 0) < 33:
         notify = []
     for pkg in sorted(set(core_wl) - set(notify)):
@@ -627,6 +663,7 @@ def build_plan(
         "readiness": probe.get("adb_write_readiness", "unknown"),
         "evidence": digest([probe, (extra_actions_payload or {}).get("actions", [])]),
         "notify_checks": notify,
+        "notification_guidance": checks,
         "expected_perms": {p + " " + perm: probe["permissions_user0"][p][perm]
                            for p, perms in extra_grants.items() for perm in perms},
         "os_family": os_family,
@@ -669,7 +706,7 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     finally:
-        print("Banking/Digital-ID: disconnect USB, revoke debugging authorizations, disable debugging and restore OEM security options.")
+        print("Banking/Digital-ID: disconnect USB/wireless ADB, revoke debugging authorizations, disable USB and wireless debugging, and restore OEM security options.")
 """
 
 
@@ -703,6 +740,12 @@ def render_summary_md(plan):
     lines += ["", "## Checks", ""]
     for pkg in plan["notify_checks"]:
         lines.append("- POST_NOTIFICATIONS, channels, Data Saver, DND, locked-screen message and call: " + pkg)
+    if plan.get("notification_guidance"):
+        lines.append("A failed app does not cancel other app checks. Partial results require review and may need rollback.")
+        for pkg, steps in plan["notification_guidance"].items():
+            lines.append(f"\n### {pkg}")
+            for step in steps:
+                lines.append(f"- {step['instruction']} {step['label']}".rstrip())
     if plan["play_links"]["enabled"]:
         lines.append("- Verify market:// and https://play.google.com separately, then open both manually.")
     for step in plan["extra_ui_steps"]:
@@ -721,8 +764,10 @@ Run python3 run_plan.py verify [SERIAL] to recheck configuration after reboot.
 Run python3 run_plan.py rollback [SERIAL] to restore journaled changes on the same build.
 Bash entry points use the same Python runner. On Windows use py -3.
 A nonzero exit means incomplete or unverified. Retain journal.json for recovery.
+Check [SKIPPED] and [APP] per package. A partial session may include pending changes.
+Rollback covers all touched packages. Re-probe and create a new session for any retry.
 Rollback cannot guarantee data, OEM side effects or app functionality.
-After testing restore developer security options, revoke USB authorizations and unplug.
+After testing restore developer security options, disconnect wireless ADB (`adb disconnect`) if used, revoke USB/wireless debugging authorizations, disable USB and wireless debugging, and unplug.
 """
 
 
@@ -740,6 +785,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         choices=["focused", "balanced", "notifications", "voice", "battery", "all"],
         help="Optimization profile (default: focused)",
     )
+    parser.add_argument("--symptom", choices=[s for s in SYMPTOMS if s != "sms"], default="delay",
+                        help="Select notification guidance, not extra writes")
+    parser.add_argument("--lang", choices=["en", "vi"], default="en", help="Language of notification checklists")
     parser.add_argument("--only-apps", help="Only prioritize these user-0 packages")
     parser.add_argument("--trim-apps", help="Restrict only these measured trim candidates")
     parser.add_argument("--reduce-scans", action="store_true", help="Opt in to device-wide Wi-Fi and BLE scan reduction")
@@ -815,7 +863,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         plan = build_plan(
             probe,
             mode=args.mode,
-            only_apps=args.only_apps.split(",") if args.only_apps else None,
+            only_apps=[p.strip() for p in args.only_apps.split(",")] if args.only_apps is not None else None,
+            symptom=args.symptom, lang=args.lang,
             trim_apps=args.trim_apps.split(",") if args.trim_apps else None,
             reduce_scans=args.reduce_scans,
             maps_mic=args.maps_mic,

@@ -1,8 +1,19 @@
-# CN Android Optimizer 3.0.1
+# CN Android Optimizer 3.1.0
 
 Help owners of imported Android phones diagnose a specific problem using a phone-only checklist or a read-only ADB probe. Covers OriginOS, ColorOS, HyperOS, MagicOS and a conservative AOSP fallback. Menu paths and permissions vary by build. HarmonyOS NEXT is unsupported.
 
 The skill asks before changing settings. It records measured values on the computer, checks device identity and reads back changes. Global settings and Doze can affect multiple profiles. Rollback is limited to recorded configuration. No guarantee covers app data, manual changes, banking compatibility, OTA updates or NFC keys.
+
+## Delayed messages, incoming calls and bank alerts
+
+Tell your agent the affected apps, what happens after locking and your phone model. For example, “Messenger rings but the answer button never appears. WhatsApp messages arrive only after I unlock. Check both separately.”
+
+- **Vietnam** — “Zalo chỉ báo khi mở ứng dụng, Messenger không hiện nút nghe. Hãy kiểm tra từng ứng dụng và đo lại sau khi chỉnh. Giữ nguyên các ứng dụng khác.”
+- **Worldwide** — Choose installed apps such as Telegram, Signal, LINE or your own bank. A local app outside the catalog can be probed by its exact Android package. The assistant answers in your language.
+- **USB, Wireless Debugging, or phone-only** — Connect via USB cable or Android 11+ Wireless Debugging (`adb pair` + `adb connect` on trusted Wi-Fi), or follow up to three manual steps at a time without ADB. A read-only screen check requires permission and never taps controls. Manual labels also work without a PC.
+- **Check the outcome** — Compare direct, late and missed alerts in like-for-like conditions. Call results track ringing, answer controls and pickup separately. Keep bank tests private with debugging disabled. No one needs an OTP or a transfer.
+
+See the [notification workflow and measurement commands](references/aosp-playbooks.md#notification-workflow). A partial run keeps successful app changes and names the apps needing attention. Keep the journal for recovery. Phone manufacturers can limit what Android exposes.
 
 ## Install in 10 Seconds
 
@@ -43,7 +54,7 @@ When a user gives you `https://github.com/PiPyL/cn-android-optimizer` and asks t
    ```bash
    git clone --depth 1 https://github.com/PiPyL/cn-android-optimizer.git "$HOME/<agent-skills-subpath>/cn-android-optimizer"
    ```
-3. **Verify & greet:** Confirm `<target>/SKILL.md` exists, greet the user in their language without jargon, ask their phone model and symptom, and handle computer setup (`Python 3.9+` / `adb`) automatically after one confirmation if they choose USB mode (or switch to phone-only help).
+3. **Verify & greet:** Confirm `<target>/SKILL.md` exists, greet the user in their language without jargon, ask their phone model and symptom, and handle computer setup (`Python 3.9+` / `adb`) automatically after one confirmation if they choose USB or Android 11+ Wireless Debugging on trusted Wi-Fi (or switch to phone-only help).
 
 </details>
 
@@ -66,7 +77,7 @@ python3 scripts/probe.py --out work/probe.json --redact-serial
 python3 scripts/generate_plan.py --probe work/probe.json --only-apps com.zing.zalo --out-dir work/session-01
 ~~~
 
-Review work/session-01/plan_summary.md and obtain approval. Run python3 work/session-01/run_plan.py with one action at a time. Use apply once, verify to check settings again, or rollback to restore recorded values on the original device and build. Preserve the directory for recovery. Do not reuse an old script after updating the phone. On failure, review the log and journal. A successful exit covers configuration only. Test the actual app separately. Disable debugging and restore OEM security options afterward.
+Review work/session-01/plan_summary.md and obtain approval. Run python3 work/session-01/run_plan.py with one action at a time. Use apply once, verify to check settings again, or rollback to restore recorded values on the original device and build (hardware `ro.serialno` binding keeps verify/rollback working across Android 11+ Wireless Debugging port changes and USB/Wi-Fi switches). Preserve the directory for recovery. Do not reuse an old script after updating the phone. On failure, review the log and journal. A successful exit covers configuration only. Test the actual app separately. Run `adb disconnect` if connected wirelessly, disable USB and wireless debugging, revoke computer authorizations, and restore OEM security options afterward.
 
 ## Tests
 

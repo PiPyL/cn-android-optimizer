@@ -335,6 +335,11 @@ def main():
     if not args:
         return 1
 
+    if args[0] == "devices":
+        emit("List of devices attached\n")
+        for ser, state in st.get("devices", [(st["device"]["serial"], st["device_state"])]):
+            emit(f"{ser}\t{state}\n")
+        return 0
     if args[0] == "get-serialno":
         emit(st["device"]["serial"] + "\n")
         return 0
@@ -361,7 +366,13 @@ def main():
         emit("0\n")
         return 0
     if tokens[0] == "getprop":
-        emit(st["device"][{"ro.product.model": "model", "ro.build.display.id": "build_display"}[tokens[-1]]] + "\n")
+        prop_map = {
+            "ro.product.model": st["device"]["model"],
+            "ro.build.display.id": st["device"]["build_display"],
+            "ro.serialno": st["device"].get("hw_serial", st["device"]["serial"]),
+            "ro.boot.serialno": st["device"].get("hw_serial", st["device"]["serial"]),
+        }
+        emit(prop_map[tokens[-1]] + "\n")
         return 0
     if tokens[:2] == ["pm", "path"]:
         emit("package:/system/app/" + tokens[-1] + "/base.apk\n")
@@ -823,6 +834,81 @@ class TestProbeLiveMocked(unittest.TestCase):
         self.assertEqual(report["appops_user0"]["com.google.android.tts"]["RUN_ANY_IN_BACKGROUND"], "ignore")
         self.assertEqual(report["appops_user0"]["com.google.android.tts"]["WAKE_LOCK"], "deny")
         self.assertNotIn("SERIALSECRET99", report["voice"]["recent_errors"][0])
+
+    def test_probe_wireless_hardware_binding_and_dual_transport_dedup(self) -> None:
+        from device_policy import digest
+
+        def fake_dual_same(serial, *args, timeout=20):
+            if args[:2] == ("devices", "-l"):
+                return 0, "List of devices attached\n10AFBU1DZH0029N\tdevice\n192.168.1.25:38421\tdevice\n", ""
+            if args[:3] == ("shell", "getprop", "ro.serialno"):
+                return 0, "10AFBU1DZH0029N\n", ""
+            return 0, "", ""
+
+        def fake_dual_diff(serial, *args, timeout=20):
+            if args[:2] == ("devices", "-l"):
+                return 0, "List of devices attached\n10AFBU1DZH0029N\tdevice\n192.168.1.30:40000\tdevice\n", ""
+            if args[:3] == ("shell", "getprop", "ro.serialno"):
+                return 0, ("10AFBU1DZH0029N\n" if serial == "10AFBU1DZH0029N" else "OTHERPHONE99\n"), ""
+            return 0, "", ""
+
+        with mock.patch.object(shutil, "which", return_value="/usr/bin/adb"):
+            with mock.patch.object(probe, "_run_adb", side_effect=fake_dual_same):
+                self.assertEqual(probe.pick_device(None), ("10AFBU1DZH0029N", "device"))
+            with mock.patch.object(probe, "_run_adb", side_effect=fake_dual_diff):
+                with self.assertRaisesRegex(RuntimeError, "MULTIPLE_DEVICES"):
+                    probe.pick_device(None)
+
+        batch1_out = (
+            "___PROPS___\n"
+            "ro.serialno=10AFBU1DZH0029N\n"
+            "ro.product.brand=vivo\n"
+            "ro.product.manufacturer=vivo\n"
+            "ro.product.model=V2527A\n"
+            "ro.build.version.sdk=36\n"
+            "ro.vivo.os.version=6.0\n"
+            "ro.build.display.id=PD2527B_A_16.0.19.14.W10\n"
+            "___USERS___\n"
+            "UserInfo{0:Owner:4c13} running\n"
+            "___PKGS_U0___\n"
+            "package:com.google.android.gms uid:10100\n"
+            "___DISABLED_PKGS_U0___\n"
+            "___ROLES___\n"
+            "___SETTINGS___\n"
+            "global.adb_enabled=1\n"
+            "global.adb_wifi_enabled=1\n"
+            "global.development_settings_enabled=1\n"
+            "___MARKET_HANDLER___\n"
+            "___VIS_SERVICES___\n"
+            "___RECOG_SERVICES___\n"
+            "___DOZE_WHITELIST___\n"
+            "___VOICEINTERACTION___\n"
+        )
+
+        def fake_wireless_probe(serial, *args, timeout=20):
+            if args[:2] == ("devices", "-l"):
+                return 0, "List of devices attached\n192.168.1.25:38421\tdevice\n", ""
+            script = args[1] if len(args) > 1 else ""
+            if "___PROPS___" in script:
+                return 0, batch1_out, ""
+            if "logcat" in script:
+                return 0, "SodaSpeechRecognizer 192.168.1.25:38421 hw=10AFBU1DZH0029N MICROPHONE_UNAVAILABLE\n", ""
+            return 0, "", ""
+
+        with mock.patch.object(shutil, "which", return_value="/usr/bin/adb"):
+            with mock.patch.object(probe, "_run_adb", side_effect=fake_wireless_probe):
+                rep = probe.collect_live_probe(None, redact_serial=True)
+
+        self.assertEqual(rep["device"]["transport"], "wireless")
+        self.assertEqual(rep["device"]["serial"], "[REDACTED_SERIAL]")
+        self.assertEqual(rep["device"]["binding"]["source"], "ro.serialno")
+        self.assertEqual(
+            rep["device"]["binding"]["digest"],
+            digest([rep["device"]["binding"]["salt"], "10AFBU1DZH0029N"]),
+        )
+        self.assertEqual(rep["security_exit"]["adb_wifi_enabled"], "1")
+        self.assertNotIn("192.168.1.25:38421", rep["voice"]["recent_errors"][0])
+        self.assertNotIn("10AFBU1DZH0029N", rep["voice"]["recent_errors"][0])
 
 
 class TestMultiOemAndSafetyPolicies(unittest.TestCase):
@@ -1436,6 +1522,64 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             self.assertEqual(restored["appops"]["com.example.chat"]["RUN_ANY_IN_BACKGROUND"], "default")
             self.assertIn("com.nearme.gamecenter", restored["packages"])
 
+    def test_wireless_port_change_preserves_verify_and_rollback_while_blocking_other_device(self) -> None:
+        from device_policy import digest
+
+        fix = make_originos_probe_fixture()
+        fix["device"]["serial"] = "[REDACTED_SERIAL]"
+        fix["device"]["transport"] = "wireless"
+        fix["device"]["binding"] = {
+            "salt": "wireless_salt_1",
+            "digest": digest(["wireless_salt_1", "HW_VIVO_A"]),
+            "source": "ro.serialno",
+        }
+        init_state = self._initial_device_state(fix)
+        init_state["device"]["serial"] = "192.168.1.25:38421"
+        init_state["device"]["hw_serial"] = "HW_VIVO_A"
+
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            pfile = td / "probe.json"
+            out_dir = td / "session"
+            pfile.write_text(json.dumps(fix), encoding="utf-8")
+            self.assertEqual(
+                generate_plan.main(["--probe", str(pfile), "--reduce-scans", "--out-dir", str(out_dir)]),
+                0,
+            )
+            env, state_path, _ = self._setup_fake_adb(td, init_state)
+
+            res_apply = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "apply"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_apply.returncode, 0, res_apply.stderr + res_apply.stdout)
+            after_apply = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(after_apply["settings"]["global.wifi_scan_always_enabled"], "0")
+
+            # Simulate reboot + new wireless debugging port for the exact same phone
+            after_apply["device"]["serial"] = "192.168.1.25:41902"
+            state_path.write_text(json.dumps(after_apply, indent=2), encoding="utf-8")
+
+            res_verify = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "verify"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_verify.returncode, 0, res_verify.stderr + res_verify.stdout)
+
+            res_rb = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "rollback"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_rb.returncode, 0, res_rb.stderr + res_rb.stdout)
+            restored = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(restored["settings"]["global.wifi_scan_always_enabled"], "1")
+
+            # Swap to a different phone on the same wireless IP:port -> must block
+            restored["device"]["hw_serial"] = "HW_OTHER_B"
+            state_path.write_text(json.dumps(restored, indent=2), encoding="utf-8")
+            res_other = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "verify"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_other.returncode, 3)
+            self.assertIn("Different device. Probe again.", res_other.stdout)
+
 
 class TestCommunityActionsSecurity(unittest.TestCase):
     def _base(self, aid: str, atype: str, **extra: object) -> dict:
@@ -1645,6 +1789,43 @@ class TestSanitizeSnapshot(unittest.TestCase):
             parsed = json.loads(raw_bytes.decode("utf-8"))
             self.assertEqual(parsed["serial"], "[REDACTED_SERIAL]")
             self.assertEqual(parsed["pkg"], "com.revolut.revolut")
+
+    def test_wireless_endpoints_and_mdns_redacted_without_corrupting_builds_or_timestamps(self) -> None:
+        raw = "\n".join(
+            [
+                "probed_at: 2026-12-25T22:05:50+07:00",
+                "build_display: PD2400_A_16.0.10.1.W10",
+                "Device: 192.168.1.25:38421",
+                "Device: [fe80::1a2b%wlan0]:41902",
+                "ro.serialno=AB12",
+                "connected to 10.0.0.12:41902, 100.64.1.2:38421, [fe80::1a2b:3c4d%en0]:38421",
+                "global [2405:4802:8111:1234::a1]:38421 mapped [::ffff:192.168.1.25]:38421",
+                "service adb-10AFBU1DZH0029N-abc._adb-tls-connect._tcp. online",
+                "adb-10AFBU1DZH0029N-AbCdEf\t_adb-tls-connect._tcp\t192.168.1.25:38421",
+                "adb-10AFBU1DZH0029N-Pair12\t_adb-tls-pairing._tcp\t192.168.1.25:37777",
+                "legacy adb-10AFBU1DZH0029N-old._adb._tcp",
+            ]
+        )
+        cleaned = sanitize_snapshot.sanitize_content(raw, redact_serial=True)
+        self.assertIn("2026-12-25T22:05:50+07:00", cleaned)
+        self.assertIn("PD2400_A_16.0.10.1.W10", cleaned)
+        for leak in (
+            "192.168.1.25:38421",
+            "192.168.1.25:37777",
+            "10.0.0.12:41902",
+            "100.64.1.2:38421",
+            "[fe80::1a2b:3c4d%en0]:38421",
+            "[fe80::1a2b%wlan0]:41902",
+            "[2405:4802:8111:1234::a1]:38421",
+            "[::ffff:192.168.1.25]:38421",
+            "adb-10AFBU1DZH0029N-abc._adb-tls-connect._tcp",
+            "adb-10AFBU1DZH0029N-AbCdEf",
+            "adb-10AFBU1DZH0029N-Pair12",
+            "adb-10AFBU1DZH0029N-old._adb._tcp",
+            "10AFBU1DZH0029N",
+            "AB12",
+        ):
+            self.assertNotIn(leak, cleaned)
 
 
 if __name__ == "__main__":
