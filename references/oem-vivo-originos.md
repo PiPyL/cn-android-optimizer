@@ -66,5 +66,8 @@ ADB cannot control vivo's proprietary `iManager` background policies. Present th
 
 ## 5. Honest Hard Limits (Report Upfront)
 
+- **OriginOS 7 (Android 17 / SDK 37):** Live hardware verification currently covers OriginOS 4 / 5 / 6 (up to SDK 36). On OriginOS 7, rely on standard AOSP playbooks plus `check_freshness.py` Section 5 controlled research until live hardware evidence is recorded.
+- **Google AI / Gemini vs Jovi System AI:** Standalone **Gemini**, Google Maps voice, and Android Auto microphone work via `--fix-voice`, whereas screen-off *"Hey Google / Ok Google"* hotword detection, native *Circle to Search*, and built-in OriginOS/Jovi system AI (Gallery AI, Notes/Call summary) cannot be replaced via non-root ADB.
+- **Album Footprint Map (`足迹地图`):** Compiled inside `com.vivo.gallery` and cannot be removed separately via ADB. Do **not** uninstall `com.vivo.gallery` (breaks Camera photo review and system media actions). Safe workaround: deny **Location** permission for **Camera** so new photos carry no GPS tags, or use **Google Photos**.
 - Verify support on this build and test each requested feature separately. A system package alone does not establish working car projection.
 - Check current power-button shortcuts and wallet support separately. Leave NFC and wallet roles unchanged.

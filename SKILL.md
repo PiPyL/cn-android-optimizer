@@ -4,7 +4,7 @@ description: "Diagnose and safely optimize imported Chinese domestic Android pho
 compatibility: "macOS, Linux, Windows; Python 3.9+ (stdlib only); Android Platform-Tools (adb) optional via USB cable or Android 11+ Wireless Debugging (adb pair/connect on trusted Wi-Fi), falling back to UI-only checklists when no PC/ADB is used."
 metadata:
   author: cn-android-optimizer
-  version: "3.1.0"
+  version: "3.2.0"
 ---
 
 # CN Android Optimizer
@@ -53,7 +53,7 @@ python3 "<skill-dir>/scripts/probe.py" --redact-serial --out "<work-dir>/probe.j
 python3 "<skill-dir>/scripts/check_freshness.py" --probe "<work-dir>/probe.json" --symptom delayed_notifications
 ~~~
 
-Replace the symptom slug with the actual issue. For additional user-0 apps include --apps pkg.one,pkg.two on the probe. Omit the flag for built-in targets. Do not send raw probe data to a search engine. Check device.os_family, rom_version, build_display, users, readiness and missing fields. A brand is only a hint. If ROM or region is uncertain, confirm About phone and avoid OEM writes. Read the matching profile above. If the OEM gate is blocked, prefer phone-only instructions. Do not weaken security without a separate informed decision.
+Replace the symptom slug with the actual issue. For additional user-0 apps include --apps pkg.one,pkg.two on the probe. For a third-party keyboard use --ime pkg. Omit the flag for built-in targets. Do not send raw probe data to a search engine. Check device.os_family, rom_version, build_display, users, readiness and missing fields. A brand is only a hint. If ROM or region is uncertain, confirm About phone and avoid OEM writes. Read the matching profile above. If the OEM gate is blocked, prefer phone-only instructions. Do not weaken security without a separate informed decision.
 
 For Google-dependent features only, distinguish missing packages, disabled services, packages present, certification and real sign-in/download. The ready field indicates package presence only. Use the official system toggle and trusted store when supported. Never request a password. Have the owner test install and update before redirecting store links. Leave OEM stores intact. Skip Google setup for unrelated issues.
 
@@ -75,6 +75,7 @@ python3 "<skill-dir>/scripts/generate_plan.py" --probe "<work-dir>/probe.json" -
 | Battery | --mode battery gives advice. --trim-apps pkg restricts a chosen eligible app. --reduce-scans is a separate device-wide opt-in. |
 | Location | --fix-gps may enable Wi-Fi scanning and assisted GPS and grant Maps location. Keep BLE unchanged. |
 | Language | Try per-app language first. Only use --grant-morelocale2 after explaining CHANGE_CONFIGURATION and lack of system translations. |
+| Third-party keyboard | --fix-ime pkg exempts an IME from background killing without requiring POST_NOTIFICATIONS. --grant-ime-mic requires separate approval for RECORD_AUDIO. Leave Secure Keyboard to UI review. |
 | Combined | --mode balanced prioritizes notifications with battery advice. --mode all also includes voice, eligible link, locale, companion, location and OEM changes. Review every item. |
 | OEM controls | --oem-tweaks uses measured keys from references/oem-capabilities.json. Prefer UI changes. |
 | Ads and removal | Turn off in-app recommendations first. See removal limits below. |
@@ -91,6 +92,7 @@ Run only the selected command, once, from the approved session. Use the same opt
 
 - Apply with python3 "<work-dir>/session-01/run_plan.py" apply. Keep apply.log and journal.json private.
 - Recheck with python3 "<work-dir>/session-01/run_plan.py" verify. This re-reads configuration without phone writes. A successful read-back leaves the functional test pending.
+- Post-OTA drift check (read-only): after an OTA changes the build ID, run python3 "<work-dir>/session-01/run_plan.py" drift (or python3 "<skill-dir>/scripts/ota_drift.py" --session "<work-dir>/session-01" for older bundles) to see which tracked items stayed [KEPT] vs [RESET_BY_OTA] without touching the phone or journal. Never reuse an old bundle to apply or rollback after an OTA; probe again and generate a fresh session for reset items.
 - Restore with python3 "<work-dir>/session-01/run_plan.py" rollback. Inspect rollback.log. Restore manual UI changes separately. An interrupted write may be pending. Reconcile it against the live value. Never discard the journal, force a different device, edit it to bypass checks or reapply an old bundle after OTA.
 - A package-specific failure can leave other packages verified. Review [APP], [SKIPPED] and journal.json. A partial result returns nonzero, withholds overall evidence and can contain partially applied rows. Verify reads again. Rollback covers all journaled changes, including successful apps. Use a fresh probe and a new bundle to retry just one app after resolving its issue. Never reuse a bundle.
 - A nonzero exit, missing evidence, wrong handler, denied operation or [MISMATCH] means incomplete. Stop, identify the last operation and any remaining changes, and offer recovery. A failed preflight without journal made no writes. A mismatch after writes can require rollback. Never retry without --user 0. Avoid repeated automatic retries.

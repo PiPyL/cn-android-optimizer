@@ -1,4 +1,4 @@
-# CN Android Optimizer 3.1.0
+# CN Android Optimizer 3.2.0
 
 Help owners of imported Android phones diagnose a specific problem using a phone-only checklist or a read-only ADB probe. Covers OriginOS, ColorOS, HyperOS, MagicOS and a conservative AOSP fallback. Menu paths and permissions vary by build. HarmonyOS NEXT is unsupported.
 
@@ -77,7 +77,7 @@ python3 scripts/probe.py --out work/probe.json --redact-serial
 python3 scripts/generate_plan.py --probe work/probe.json --only-apps com.zing.zalo --out-dir work/session-01
 ~~~
 
-Review work/session-01/plan_summary.md and obtain approval. Run python3 work/session-01/run_plan.py with one action at a time. Use apply once, verify to check settings again, or rollback to restore recorded values on the original device and build (hardware `ro.serialno` binding keeps verify/rollback working across Android 11+ Wireless Debugging port changes and USB/Wi-Fi switches). Preserve the directory for recovery. Do not reuse an old script after updating the phone. On failure, review the log and journal. A successful exit covers configuration only. Test the actual app separately. Run `adb disconnect` if connected wirelessly, disable USB and wireless debugging, revoke computer authorizations, and restore OEM security options afterward.
+Review work/session-01/plan_summary.md and obtain approval. Run python3 work/session-01/run_plan.py with one action at a time. Use apply once, verify to check settings again, drift for a read-only post-OTA drift report (or scripts/ota_drift.py --session for older bundles), or rollback to restore recorded values on the original device and build (hardware `ro.serialno` binding keeps verify/rollback working across Android 11+ Wireless Debugging port changes and USB/Wi-Fi switches). Preserve the directory for recovery. Do not reuse an old script after updating the phone. On failure, review the log and journal. A successful exit covers configuration only. Test the actual app separately. Run `adb disconnect` if connected wirelessly, disable USB and wireless debugging, revoke computer authorizations, and restore OEM security options afterward.
 
 ## Tests
 

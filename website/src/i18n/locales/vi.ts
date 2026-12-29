@@ -166,7 +166,7 @@ export const vi: LocaleDictionary = {
   definition: {
     heading: 'Cách hoạt động qua 4 bước minh bạch.',
     passage:
-      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). Duyệt trước khi áp dụng. Lưu giá trị gốc và đọc lại khi hoàn tác. Cài đặt toàn máy và Doze có thể ảnh hưởng hồ sơ khác. Hãy sao lưu trước. Không thể bảo đảm khôi phục dữ liệu hoặc khả năng dùng ngân hàng và NFC.",
+      "CN Android Optimizer 3.2.0 (MIT, Python 3.9+). Duyệt trước khi áp dụng. Lưu giá trị gốc và đọc lại khi hoàn tác. Cài đặt toàn máy và Doze có thể ảnh hưởng hồ sơ khác. Hãy sao lưu trước. Không thể bảo đảm khôi phục dữ liệu hoặc khả năng dùng ngân hàng và NFC.",
     howItWorksHeading: 'Điều gì diễn ra ngay sau khi bạn nhắn cho AI',
     howItWorksSteps: [
       {
@@ -597,7 +597,7 @@ export const vi: LocaleDictionary = {
   },
   footer: {
     tagline: 'Skill AI mã nguồn mở, dễ dùng cho người không chuyên trên điện thoại Android nội địa Trung toàn cầu.',
-    metaLine: "MIT · 3.1.0 · Python 3.9+",
+    metaLine: "MIT · 3.2.0 · Python 3.9+",
     oemGuidesHeading: 'Hướng dẫn theo hãng',
     surfacesHeading: 'Bề mặt AI & Lập chỉ mục',
     languagesHeading: 'Ngôn ngữ hỗ trợ',

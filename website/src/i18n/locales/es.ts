@@ -164,7 +164,7 @@ export const es: LocaleDictionary = {
   definition: {
     heading: 'Cómo funciona en 4 pasos transparentes.',
     passage:
-      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). Revisar antes de aplicar. Guarda los valores iniciales y los comprueba tras restaurarlos. Los ajustes globales y Doze pueden afectar a otros perfiles. Haz una copia. No se garantiza la recuperación de datos ni la compatibilidad con banca o NFC.",
+      "CN Android Optimizer 3.2.0 (MIT, Python 3.9+). Revisar antes de aplicar. Guarda los valores iniciales y los comprueba tras restaurarlos. Los ajustes globales y Doze pueden afectar a otros perfiles. Haz una copia. No se garantiza la recuperación de datos ni la compatibilidad con banca o NFC.",
     howItWorksHeading: 'Qué hace tu IA después de enviar tu mensaje',
     howItWorksSteps: [
       {
@@ -554,7 +554,7 @@ export const es: LocaleDictionary = {
   },
   footer: {
     tagline: 'Skill IA open-source en lenguaje sencillo para teléfonos Android chinos importados en todo el mundo.',
-    metaLine: "MIT · 3.1.0 · Python 3.9+",
+    metaLine: "MIT · 3.2.0 · Python 3.9+",
     oemGuidesHeading: 'Guías por Marca',
     surfacesHeading: 'Superficies IA y Descubrimiento',
     languagesHeading: 'Idiomas',

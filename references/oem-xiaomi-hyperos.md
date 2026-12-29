@@ -23,7 +23,8 @@ Choose only relevant steps. For phone-only help, skip USB prerequisites and scri
 1. **Android Auto does NOT work via ADB on HyperOS CN:** Xiaomi strips the system-level car-projection stub (`gearhead` is NOT a `SYSTEM` app on HyperOS CN). Installing the Play Store APK alone will only charge/connect Bluetooth without launching Android Auto. **Do not waste time trying ADB fixes for Android Auto on HyperOS CN**—inform the user upfront that only an unlocked-bootloader Global/Xiaomi.eu ROM or a standalone CarPlay/Android Auto AI Box solves it.
 2. **No full global system UI:** HyperOS CN ships with Chinese & English only. ADB + **MoreLocale 2** (`pm grant --user 0 jp.co.c_miyabi.morelocales android.permission.CHANGE_CONFIGURATION`) localizes third-party and Google apps into the user's preferred language (e.g. `es-ES`, `pt-BR`, `vi-VN`, `id-ID`, `ru-RU`), while system Settings menus remain English.
 3. **Bootloader unlocking is heavily restricted** on HyperOS CN (requires high-level CN Mi Community quota) and breaks banking/digital-ID apps if left unlocked.
-4. **CN System AI & hardware 5G bands:** Built-in HyperAI / XiaoAI features (Gallery AI, Notes/Call summary, screen-off wake word) remain Chinese-only, and missing physical 5G/4G bands on domestic Redmi/Xiaomi models cannot be added via ADB. The standalone **Google Gemini app** and **Google Maps voice** work on-device.
+4. **CN System AI & hardware 5G bands:** Built-in HyperAI / XiaoAI features (Gallery AI, Notes/Call summary, screen-off *"Hey Google"* wake word, native *Circle to Search*) remain Chinese-only, and missing physical 5G/4G bands on domestic Redmi/Xiaomi models cannot be added via ADB. The standalone **Google Gemini app** and **Google Maps voice** work on-device.
+5. **HyperOS 3 hardware verification & Album Footprint Map:** `knowledge-index.json` tracks live-verified coverage through HyperOS 2 (SDK 35); HyperOS 3 (Android 16 / SDK 36) runs standard AOSP checks plus Section 5 (`check_freshness.py`) controlled research until live hardware evidence is recorded. The Gallery map tab is compiled inside `com.miui.gallery` and cannot be stripped separately via ADB; do **not** uninstall `com.miui.gallery` (breaks Camera review)—instead deny Camera *Location* permission to stop new geotags or use Google Photos.
 
 ## 3. Red-Zone Denylist (Do not uninstall or disable — core system dependencies)
 
@@ -50,12 +51,12 @@ Choose only relevant steps. For phone-only help, skip USB prerequisites and scri
      - *Clear cache when device is locked* → **Never**.
      - *Turn off mobile data when device is locked* → **Never**.
 3. **Reduce System Ads, Telemetry & Store Hijacking:**
-   - Turn off recommendations in the app that shows ads. Keep system services and stores.
-   - Disable *"Receive recommendations"* inside **Security**, **Themes**, **File Manager**, **Music**, and **Downloads**, and turn off *User Experience Program* & *Personalized ad recommendations* in *Settings → Privacy*.
+   - **Do NOT uninstall `com.miui.analytics`, `com.miui.msa.global`, or `com.miui.systemAdSolution` via ADB:** removing them can trap dependent system daemons in retry/wakelock loops that keep the CPU from entering deep sleep. Instead, revoke `msa` under *Settings → Passwords & security → Authorization & revocation* (*设置 → 密码与安全 → 授权与撤销*) and turn off *"Receive recommendations"* inside **Security**, **Themes**, **File Manager**, **Music**, and **Downloads**, plus *User Experience Program* & *Personalized ad recommendations* in *Settings → Privacy*.
    - Review 默认打开 for each app store and test both Play link types. Preserve store updates.
-4. **Keyboard, font and defaults**
+4. **Keyboard, font, Gallery locale and defaults**
    - Keep the secure keyboard for passwords. Review autofill separately with the owner.
    - Fix bold diacritics / non-CJK font glitches (e.g. Facebook): open *Themes → Fonts* → search and apply **Roboto** (or **Noto Sans**).
+   - **Gallery showing Arabic / reversed RTL text (HyperOS 3 / Xiaomi 17 series):** check per-app language for Gallery and revert third-party locale tools (MoreLocale 2 / SetEdit) if active, then open *Settings → Apps → Manage apps → Gallery* → tap **Uninstall updates**, then **Clear cache / Clear data** (keep backups first; physical DCIM photos remain), reboot, and apply the latest HyperOS OTA. Do not sideload unofficial modified Gallery APKs.
    - Try the per-app language menu first. A phone-only checklist does not grant configuration permissions.
    - Confirm VoLTE and VoWiFi support with the carrier. Do not dial engineering codes.
 5. **Battery & GPS Tweaks:** Disable **Memory extension** (*Additional settings → Memory extension → Off*), enable **Optimized charging**. If Google Maps drifts in cities, enable *Google Location Accuracy*, set Maps to *No restrictions*.

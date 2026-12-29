@@ -45,11 +45,17 @@ def actions(plan):
     for group in ("battery_settings", "gps_settings", "oem_settings", "extra_settings"):
         for ns, key, new, old in plan[group]:
             add("setting", ns + "." + key, new, old)
-    for grants in (voice["grants"], plan["gps_grants"], plan["locale_grants"], plan["extra_grants"]):
+    for grants in (
+        voice["grants"],
+        plan["gps_grants"],
+        plan["locale_grants"],
+        plan["extra_grants"],
+        plan.get("ime_grants", {}),
+    ):
         for pkg, perms in grants.items():
             for perm in perms:
                 add("perm", pkg + " " + perm, True, plan["expected_perms"].get(pkg + " " + perm))
-    for pkg in plan["core_whitelist"]:
+    for pkg in dict.fromkeys(list(plan["core_whitelist"]) + list(plan.get("ime_packages", []))):
         for op in OPS:
             add("appops", pkg + " " + op, "allow")
         add("bucket", pkg, "10")
@@ -218,6 +224,16 @@ def guard():
         require(expected and shell("getprop", prop).strip() == expected, "Model/build changed. Probe again.")
     require(shell("am", "get-current-user").strip() == "0", "Current profile is not user 0")
     require(shell("id", "-u").strip() == "2000", "Requires normal ADB shell UID")
+
+
+def guard_ota_drift():
+    require(PLAN.get("model") and shell("getprop", "ro.product.model").strip() == PLAN["model"],
+            "Different model. Probe again.")
+    require(shell("am", "get-current-user").strip() == "0", "Current profile is not user 0")
+    require(shell("id", "-u").strip() == "2000", "Requires normal ADB shell UID")
+    current_build = shell("getprop", "ro.build.display.id").strip()
+    require(current_build, "Unknown build. Probe again.")
+    return current_build
 
 
 def packages(system=False):
@@ -461,12 +477,17 @@ def verify(rows, undo, shared=True):
 
 
 def batches(rows):
-    """One undo journal. Isolate notification changes, keep shared dependencies together."""
-    groups = {pkg: [] for pkg in PLAN["core_whitelist"]}
+    """One undo journal. Isolate notification and IME changes, keep shared dependencies together."""
+    ime_set = set(PLAN.get("ime_packages", []))
+    groups = {pkg: [] for pkg in dict.fromkeys(list(PLAN["core_whitelist"]) + list(PLAN.get("ime_packages", [])))}
     shared = []
     for row in rows:
         pkg, _, detail = row["key"].partition(" ")
-        local = row["kind"] in {"bucket", "idle", "appops"} or detail == NOTIFY
+        local = (
+            row["kind"] in {"bucket", "idle", "appops"}
+            or detail == NOTIFY
+            or (pkg in ime_set and detail == "android.permission.RECORD_AUDIO")
+        )
         (groups[pkg] if local and pkg in groups else shared).append(row)
     yield from groups.items()
     # Shared actions retain their original order, with removals last.
@@ -487,9 +508,91 @@ def apply_rows(rows, state, undo):
     require(not unresolved, " | ".join(unresolved))
 
 
+def check_drift(rows, state, current_build, emit=None):
+    write_line = emit or log
+    old_build = PLAN.get("build") or ""
+    build_changed = bool(current_build and old_build and current_build != old_build)
+    write_line(
+        f"[OTA_DRIFT] old_build={old_build} current_build={current_build} "
+        f"build_changed={'yes' if build_changed else 'no'}"
+    )
+    kept = 0
+    reset = 0
+    unreadable = 0
+    items = []
+    for pkg, group in batches(rows):
+        app_state = (state.get("apps") or {}).get(pkg) if pkg else None
+        if pkg and app_state in {"skipped", "failed", "restored", "restore_failed"}:
+            continue
+        for row in group:
+            if row.get("status") in {"restored", "restoring", "pending"}:
+                continue
+            kind, key = row["kind"], row["key"]
+            try:
+                current = read(row)
+            except Blocked as exc:
+                unreadable += 1
+                items.append(
+                    {"status": "unreadable", "kind": kind, "key": key,
+                     "expected": row["value"], "error": str(exc)}
+                )
+                write_line(f"[UNREADABLE] {kind} {key}: {exc}")
+                continue
+            if matches(row, current):
+                kept += 1
+                items.append(
+                    {"status": "kept", "kind": kind, "key": key,
+                     "expected": row["value"], "current": current}
+                )
+                write_line("[KEPT] " + describe(row, current))
+            else:
+                reset += 1
+                items.append(
+                    {"status": "reset", "kind": kind, "key": key,
+                     "expected": row["value"], "current": current, "original": row.get("old")}
+                )
+                write_line(
+                    f"[RESET_BY_OTA] {kind} {key} expected={row['value']} "
+                    f"current={current} before_apply={row.get('old')}"
+                )
+    write_line(f"=== OTA DRIFT SUMMARY: kept={kept} reset={reset} unreadable={unreadable} ===")
+    write_line(
+        "[READ_ONLY] Never reuse this bundle for apply or rollback on a new build; "
+        "run probe.py and generate a fresh session for any [RESET_BY_OTA] items."
+    )
+    return {
+        "old_build": old_build,
+        "current_build": current_build,
+        "build_changed": build_changed,
+        "kept": kept,
+        "reset": reset,
+        "unreadable": unreadable,
+        "items": items,
+    }
+
+
 def run(action, serial):
     global SERIAL
     SERIAL = bind(serial)
+    if action == "drift":
+        current_build = guard_ota_drift()
+        rows = actions(PLAN)
+        require(rows, "No tracked actions in this bundle.")
+        require(JOURNAL.is_file(), "Missing journal")
+        state = json.loads(JOURNAL.read_text(encoding="utf8"))
+        require(state["session"] == PLAN["session"] and len(rows) == len(state["rows"])
+                and all(all(actual[k] == v for k, v in expected.items())
+                        for expected, actual in zip(rows, state["rows"])), "Journal does not match plan")
+        require(state.get("phase") in {"applied", "verified", "partial"},
+                "Apply incomplete or already rolled back")
+        summary = check_drift(state["rows"], state, current_build)
+        require(summary["kept"] + summary["reset"] + summary["unreadable"] > 0,
+                "No applied items to check in journal.")
+        if summary["reset"] > 0 or summary["unreadable"] > 0:
+            raise Blocked(
+                f"OTA drift detected: reset={summary['reset']} unreadable={summary['unreadable']}"
+            )
+        return
     guard()
     rows = actions(PLAN)
     require(rows, "No writable actions. Follow the manual checklist.")
@@ -567,8 +670,8 @@ def run(action, serial):
 
 def main():
     global LOG
-    if len(sys.argv) not in (2, 3) or sys.argv[1] not in ("apply", "rollback", "verify"):
-        print("Usage: run_plan.py apply|verify|rollback [SERIAL]")
+    if len(sys.argv) not in (2, 3) or sys.argv[1] not in ("apply", "rollback", "verify", "drift"):
+        print("Usage: run_plan.py apply|verify|rollback|drift [SERIAL]")
         return 2
     action = sys.argv[1]
     LOG = ROOT / (action + ".log")

@@ -166,7 +166,7 @@ export const en: LocaleDictionary = {
   definition: {
     heading: 'How it works in 4 transparent steps.',
     passage:
-      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). Review before applying. Checks original settings and reads them back after restoration. Global settings and Doze can affect other profiles. Back up first. Data recovery, banking and NFC compatibility cannot be guaranteed.",
+      "CN Android Optimizer 3.2.0 (MIT, Python 3.9+). Review before applying. Checks original settings and reads them back after restoration. Global settings and Doze can affect other profiles. Back up first. Data recovery, banking and NFC compatibility cannot be guaranteed.",
     howItWorksHeading: 'What happens after you send your message',
     howItWorksSteps: [
       {
@@ -597,7 +597,7 @@ export const en: LocaleDictionary = {
   },
   footer: {
     tagline: 'Open-source, plain-language AI skill for imported Chinese Android phones worldwide.',
-    metaLine: "MIT · 3.1.0 · Python 3.9+",
+    metaLine: "MIT · 3.2.0 · Python 3.9+",
     oemGuidesHeading: 'Phone Brand Guides',
     surfacesHeading: 'AI & Discovery Surfaces',
     languagesHeading: 'Languages',

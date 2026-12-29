@@ -233,7 +233,7 @@ def make_hyperos_probe_fixture() -> dict:
     fix["android_auto_capability"] = "user_only_limited"
     fix["region_signals"] = {"system_locale": "en-US", "miui_region": "CN", "oplus_region": "", "hw_country": ""}
     fix["installed_oem_stores"] = ["com.xiaomi.market"]
-    fix["debloat_candidates_installed"] = ["com.miui.analytics", "com.miui.daemon", "com.xiaomi.market"]
+    fix["debloat_candidates_installed"] = ["com.miui.videoplayer", "com.miui.daemon", "com.xiaomi.market"]
     fix["locale"] = {"morelocale2_installed": True, "morelocale2_change_config_granted": False}
     fix["permissions_user0"]["jp.co.c_miyabi.morelocales"] = {"android.permission.CHANGE_CONFIGURATION": False}
     return fix
@@ -753,7 +753,9 @@ class TestProbeLiveMocked(unittest.TestCase):
             "package:com.google.android.gms uid:10100\n"
             "package:com.google.android.tts uid:10200\n"
             "package:com.xiaomi.market uid:10201\n"
-            "package:com.miui.analytics uid:10202\n"
+            "package:com.miui.videoplayer uid:10202\n"
+            "package:com.miui.analytics uid:10204\n"
+            "package:com.miui.msa.global uid:10205\n"
             "package:jp.co.c_miyabi.morelocales uid:10203\n"
             "___DISABLED_PKGS_U0___\n"
             "package:com.google.android.gms\n"
@@ -828,7 +830,9 @@ class TestProbeLiveMocked(unittest.TestCase):
         self.assertEqual(report["region_signals"]["system_locale"], "zh-CN")
         self.assertEqual(report["security_exit"]["adb_enabled"], "1")
         self.assertEqual(report["installed_oem_stores"], ["com.xiaomi.market"])
-        self.assertEqual(report["debloat_candidates_installed"], ["com.miui.analytics", "com.xiaomi.market"])
+        self.assertEqual(report["debloat_candidates_installed"], ["com.miui.videoplayer", "com.xiaomi.market"])
+        self.assertNotIn("com.miui.analytics", report["debloat_candidates_installed"])
+        self.assertNotIn("com.miui.msa.global", report["debloat_candidates_installed"])
         self.assertTrue(report["locale"]["morelocale2_installed"])
         self.assertEqual(report["locale"]["morelocale2_change_config_granted"], False)
         self.assertEqual(report["appops_user0"]["com.google.android.tts"]["RUN_ANY_IN_BACKGROUND"], "ignore")
@@ -1120,10 +1124,26 @@ class TestMultiOemAndSafetyPolicies(unittest.TestCase):
         fix["gms_status"] = "disabled_by_oem"
         fix["disabled_gms_packages"] = ["com.google.android.gms"]
         plan = generate_plan.build_plan(fix, mode="balanced", debloat_safe=True, fix_play_links=True)
-        self.assertIn("com.miui.analytics", plan["debloat_packages"])
+        self.assertIn("com.miui.videoplayer", plan["debloat_packages"])
+        self.assertNotIn("com.miui.analytics", plan["debloat_packages"])
+        self.assertNotIn("com.miui.msa.global", plan["debloat_packages"])
         self.assertNotIn("com.xiaomi.market", plan["debloat_packages"])
         self.assertFalse(plan["play_links"]["enabled"])
         self.assertTrue(any("GMS disabled by OEM" in w for w in plan["warnings"]))
+
+        # Regression: com.miui.analytics and com.miui.msa.global must be rejected on HyperOS (wakelock loop risk)
+        self.assertNotIn("com.miui.analytics", rz["safe_debloat_candidates"]["xiaomi_hyperos"])
+        self.assertNotIn("com.miui.msa.global", rz["safe_debloat_candidates"]["xiaomi_hyperos"])
+        for risky_pkg in ("com.miui.analytics", "com.miui.msa.global"):
+            with self.subTest(risky_pkg=risky_pkg):
+                self.assertFalse(generate_plan.removal_allowed(risky_pkg, fix, rz))
+                with tempfile.TemporaryDirectory() as td_str:
+                    pfile = Path(td_str) / "probe.json"
+                    pfile.write_text(json.dumps(fix), encoding="utf-8")
+                    self.assertEqual(
+                        generate_plan.main(["--probe", str(pfile), "--debloat-pkgs", risky_pkg, "--out-dir", str(Path(td_str) / "out")]),
+                        2,
+                    )
 
         fix_missing = make_hyperos_probe_fixture()
         fix_missing["gms_status"] = "missing_gms"
@@ -1276,8 +1296,8 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
     def test_hyperos_e2e_debloat_play_links_morelocale2_and_mismatch_exit3(self) -> None:
         fix = make_hyperos_probe_fixture()
         fix["adb_write_readiness"] = "ready"
-        fix["debloat_candidates_installed"] = ["com.miui.analytics"]
-        extra = ["com.android.vending", "com.xiaomi.market", "com.miui.analytics", "jp.co.c_miyabi.morelocales"]
+        fix["debloat_candidates_installed"] = ["com.miui.videoplayer"]
+        extra = ["com.android.vending", "com.xiaomi.market", "com.miui.videoplayer", "jp.co.c_miyabi.morelocales"]
         init_state = self._initial_device_state(fix, extra_pkgs=extra)
 
         with tempfile.TemporaryDirectory() as td_str:
@@ -1288,7 +1308,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
 
             init_state["app_links"] = {"com.android.vending": "false", "com.xiaomi.market": "true"}
             (td / "recovery.json").write_text(json.dumps({"model": fix["device"]["model"],
-                "build": fix["device"]["build_display"], "restored": ["com.miui.analytics"]}), encoding="utf8")
+                "build": fix["device"]["build_display"], "restored": ["com.miui.videoplayer"]}), encoding="utf8")
             self.assertEqual(
                 generate_plan.main(
                     [
@@ -1311,7 +1331,7 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             self.assertNotIn("[MISMATCH]", res_py.stdout)
             self.assertIn("[OK] play_links com.android.vending configured", res_py.stdout)
             self.assertIn("[OK] perm jp.co.c_miyabi.morelocales android.permission.CHANGE_CONFIGURATION", res_py.stdout)
-            self.assertIn("[OK] debloated com.miui.analytics", res_py.stdout)
+            self.assertIn("[OK] debloated com.miui.videoplayer", res_py.stdout)
 
             self.assertEqual(subprocess.run([sys.executable, str(out_dir / "run_plan.py"), "verify"],
                                             env=env, capture_output=True).returncode, 0)
@@ -1321,12 +1341,12 @@ class TestStatefulFakeAdbIntegration(unittest.TestCase):
             self.assertEqual(res_rb.returncode, 0, res_rb.stderr + res_rb.stdout)
             restored = json.loads(state_path.read_text(encoding="utf-8"))
             self.assertEqual(restored["app_links"], init_state["app_links"])
-            self.assertEqual(json.loads((out_dir / "recovery.json").read_text())["restored"], ["com.miui.analytics"])
+            self.assertEqual(json.loads((out_dir / "recovery.json").read_text())["restored"], ["com.miui.videoplayer"])
             self.assertEqual(
                 restored["permissions"]["jp.co.c_miyabi.morelocales"]["android.permission.CHANGE_CONFIGURATION"],
                 False,
             )
-            self.assertIn("com.miui.analytics", restored["packages"])
+            self.assertIn("com.miui.videoplayer", restored["packages"])
 
             # Simulate OEM silently rejecting a setting -> exit code 3 + Banking/Digital-ID reminder
             self.assertNotEqual(subprocess.run(
@@ -1826,6 +1846,482 @@ class TestSanitizeSnapshot(unittest.TestCase):
             "AB12",
         ):
             self.assertNotIn(leak, cleaned)
+
+
+class TestV320ImeAndOtaDrift(unittest.TestCase):
+    _initial_device_state = TestStatefulFakeAdbIntegration._initial_device_state
+    _setup_fake_adb = TestStatefulFakeAdbIntegration._setup_fake_adb
+
+    def test_probe_ime_discovery_without_polluting_notification_targets(self) -> None:
+        batch1_out = (
+            "___PROPS___\n"
+            "ro.product.brand=vivo\n"
+            "ro.product.manufacturer=vivo\n"
+            "ro.product.model=V2400A\n"
+            "ro.product.device=PD2400\n"
+            "ro.build.version.release=16\n"
+            "ro.build.version.sdk=36\n"
+            "ro.build.display.id=PD2400_A_16.0.10.1.W10\n"
+            "ro.vivo.os.version=6.0\n"
+            "ro.serialno=SNIME0001\n"
+            "___USERS___\n"
+            "UserInfo{0:Owner:4c13} running\n"
+            "___PKGS_U0___\n"
+            "package:com.google.android.gms uid:10100\n"
+            "package:com.example.senboard uid:10310\n"
+            "package:com.baidu.input_vivo uid:10311\n"
+            "___DISABLED_PKGS_U0___\n"
+            "___ROLES___\n"
+            "___SETTINGS___\n"
+            "secure.default_input_method=com.example.senboard/.SenBoardIME\n"
+            "secure.enabled_input_methods=com.example.senboard/.SenBoardIME:com.baidu.input_vivo/.ImeService\n"
+            "___MARKET_HANDLER___\n"
+            "___VIS_SERVICES___\n"
+            "___RECOG_SERVICES___\n"
+            "___DOZE_WHITELIST___\n"
+            "user,com.google.android.gms,10100\n"
+            "___VOICEINTERACTION___\n"
+            "  (No active implementation)\n"
+            "___IME_LIST___\n"
+            "com.example.senboard/.SenBoardIME\n"
+            "com.baidu.input_vivo/.ImeService\n"
+        )
+        batch2_out = (
+            "___GEARHEAD_FLAGS___\n"
+            "___PERM_com.example.senboard___\n"
+            "    User 0: installed=true\n"
+            "        android.permission.RECORD_AUDIO: granted=false\n"
+            "___BUCKETS___\n"
+            "com.example.senboard=30\n"
+            "___APPOPS___\n"
+            "PKG=com.example.senboard\n"
+            "OP=RUN_IN_BACKGROUND\n"
+            "RUN_IN_BACKGROUND: ignore\n"
+            "OP=RUN_ANY_IN_BACKGROUND\n"
+            "RUN_ANY_IN_BACKGROUND: deny\n"
+            "OP=WAKE_LOCK\n"
+            "WAKE_LOCK: default\n"
+            "___IME_MIC_APPOPS___\n"
+            "PKG=com.example.senboard\n"
+            "RECORD_AUDIO: foreground\n"
+        )
+
+        def fake_run_adb(serial, *args, timeout=20):
+            if args[:2] == ("devices", "-l"):
+                return 0, "List of devices attached\nSNIME0001\tdevice\n", ""
+            script = args[1] if len(args) > 1 else ""
+            if "___PROPS___" in script:
+                return 0, batch1_out, ""
+            if "___GEARHEAD_FLAGS___" in script:
+                return 0, batch2_out, ""
+            return 0, "", ""
+
+        with mock.patch.object(shutil, "which", return_value="/usr/bin/adb"):
+            with mock.patch.object(probe, "_run_adb", side_effect=fake_run_adb):
+                report = probe.collect_live_probe(None, redact_serial=True, ime_apps=["com.example.senboard", "com.missing.ime"])
+
+        self.assertEqual(report["ime"]["default_package"], "com.example.senboard")
+        self.assertEqual(report["ime"]["unavailable"], ["com.missing.ime"])
+        self.assertIn("com.example.senboard", report["ime"]["inspected_packages"])
+        self.assertNotIn("com.example.senboard", report["notification_permissions_user0"])
+        app = report["ime"]["apps"]["com.example.senboard"]
+        self.assertFalse(app["in_doze_whitelist"])
+        self.assertEqual(app["standby_bucket"], 30)
+        self.assertFalse(app["record_audio_granted"])
+        self.assertEqual(app["record_audio_appop"], "foreground")
+
+    def test_fix_ime_e2e_without_post_notifications_and_opt_in_mic(self) -> None:
+        fix = make_originos_probe_fixture()
+        ime_pkg = "com.example.senboard"
+        fix["ime"] = {
+            "default_input_method": f"{ime_pkg}/.SenBoardIME",
+            "default_package": ime_pkg,
+            "enabled_packages": [ime_pkg],
+            "inspected_packages": [ime_pkg],
+            "unavailable": [],
+            "apps": {
+                ime_pkg: {
+                    "in_doze_whitelist": False,
+                    "standby_bucket": 30,
+                    "record_audio_granted": False,
+                    "record_audio_appop": "foreground",
+                    "background_appops": {
+                        "RUN_IN_BACKGROUND": "ignore",
+                        "RUN_ANY_IN_BACKGROUND": "deny",
+                        "WAKE_LOCK": "default",
+                    },
+                }
+            },
+        }
+        fix["standby_buckets"][ime_pkg] = 30
+        fix["appops_user0"][ime_pkg] = {
+            "RUN_IN_BACKGROUND": "ignore",
+            "RUN_ANY_IN_BACKGROUND": "deny",
+            "WAKE_LOCK": "default",
+        }
+        # Deliberately omit POST_NOTIFICATIONS from keyboard permissions to verify no preflight skip
+        fix["permissions_user0"][ime_pkg] = {"android.permission.RECORD_AUDIO": False}
+
+        init_state = self._initial_device_state(fix, extra_pkgs=[ime_pkg])
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            pfile = td / "probe.json"
+            pfile.write_text(json.dumps(fix), encoding="utf-8")
+
+            # --grant-ime-mic without --fix-ime must be rejected
+            self.assertEqual(
+                generate_plan.main(["--probe", str(pfile), "--grant-ime-mic", "--out-dir", str(td / "bad")]),
+                2,
+            )
+
+            out_dir = td / "ime-session"
+            self.assertEqual(
+                generate_plan.main(
+                    [
+                        "--probe", str(pfile),
+                        "--fix-ime", ime_pkg,
+                        "--grant-ime-mic",
+                        "--out-dir", str(out_dir),
+                    ]
+                ),
+                0,
+            )
+            summary_txt = (out_dir / "plan_summary.md").read_text(encoding="utf-8")
+            self.assertIn(f"Keyboard {ime_pkg}", summary_txt)
+            self.assertIn("RECORD_AUDIO AppOps (foreground)", summary_txt)
+
+            env, state_path, _ = self._setup_fake_adb(td, init_state)
+            res_apply = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "apply"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_apply.returncode, 0, res_apply.stderr + res_apply.stdout)
+            self.assertIn(f"[OK] whitelist {ime_pkg}", res_apply.stdout)
+            self.assertIn(f"[OK] perm {ime_pkg} android.permission.RECORD_AUDIO", res_apply.stdout)
+
+            res_verify = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "verify"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_verify.returncode, 0, res_verify.stderr + res_verify.stdout)
+
+            res_rb = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "rollback"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_rb.returncode, 0, res_rb.stderr + res_rb.stdout)
+            restored = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertNotIn(ime_pkg, restored["whitelist"])
+            self.assertEqual(restored["buckets"][ime_pkg], "frequent")
+            self.assertEqual(restored["permissions"][ime_pkg]["android.permission.RECORD_AUDIO"], False)
+
+    def test_post_ota_drift_check_runner_and_standalone_script(self) -> None:
+        fix = make_originos_probe_fixture()
+        init_state = self._initial_device_state(fix)
+        ota_script = Path(__file__).resolve().parent.parent / "ota_drift.py"
+
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            pfile = td / "probe.json"
+            out_dir = td / "session-01"
+            pfile.write_text(json.dumps(fix), encoding="utf-8")
+
+            self.assertEqual(
+                generate_plan.main(["--probe", str(pfile), "--oem-tweaks", "--reduce-scans", "--out-dir", str(out_dir)]),
+                0,
+            )
+            env, state_path, _ = self._setup_fake_adb(td, init_state)
+            res_apply = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "apply"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_apply.returncode, 0, res_apply.stderr + res_apply.stdout)
+            journal_before = (out_dir / "journal.json").read_bytes()
+
+            # Simulate OTA changing ro.build.display.id while settings remain intact
+            st = json.loads(state_path.read_text(encoding="utf-8"))
+            st["device"]["build_display"] = "PD2400_A_17.0.1.0.W10"
+            state_path.write_text(json.dumps(st, indent=2), encoding="utf-8")
+
+            # verify and rollback must remain strictly blocked after OTA
+            for blocked_act in ("verify", "rollback"):
+                res_blk = subprocess.run(
+                    [sys.executable, str(out_dir / "run_plan.py"), blocked_act],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(res_blk.returncode, 3, res_blk.stdout + res_blk.stderr)
+                self.assertIn("Model/build changed", res_blk.stdout)
+
+            # run_plan.py drift and standalone ota_drift.py report all [KEPT] -> exit 0
+            res_drift_ok = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "drift"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_drift_ok.returncode, 0, res_drift_ok.stderr + res_drift_ok.stdout)
+            self.assertIn("build_changed=yes", res_drift_ok.stdout)
+            self.assertIn("[KEPT]", res_drift_ok.stdout)
+            self.assertEqual((out_dir / "journal.json").read_bytes(), journal_before)
+
+            res_standalone_ok = subprocess.run(
+                [sys.executable, str(ota_script), "--session", str(out_dir), "--json"],
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res_standalone_ok.returncode, 0, res_standalone_ok.stderr + res_standalone_ok.stdout)
+            parsed_ok = json.loads(res_standalone_ok.stdout)
+            self.assertTrue(parsed_ok["build_changed"])
+            self.assertEqual(parsed_ok["reset"], 0)
+            self.assertGreater(parsed_ok["kept"], 0)
+
+            # Simulate OTA resetting one setting back to "1"
+            st["settings"]["system.hiboard_enabled"] = "1"
+            state_path.write_text(json.dumps(st, indent=2), encoding="utf-8")
+
+            res_drift_reset = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "drift"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_drift_reset.returncode, 3, res_drift_reset.stderr + res_drift_reset.stdout)
+            self.assertIn("[RESET_BY_OTA] setting system.hiboard_enabled", res_drift_reset.stdout)
+            self.assertEqual((out_dir / "journal.json").read_bytes(), journal_before)
+
+            res_standalone_reset = subprocess.run(
+                [sys.executable, str(ota_script), "--session", str(out_dir), "--json"],
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res_standalone_reset.returncode, 3, res_standalone_reset.stderr + res_standalone_reset.stdout)
+            parsed_reset = json.loads(res_standalone_reset.stdout)
+            self.assertEqual(parsed_reset["reset"], 1)
+            self.assertTrue(any(i["key"] == "system.hiboard_enabled" and i["status"] == "reset" for i in parsed_reset["items"]))
+            self.assertEqual((out_dir / "journal.json").read_bytes(), journal_before)
+
+    def test_parse_single_appop_block_real_android_multiline_formats(self) -> None:
+        raw = (
+            "PKG=com.kb.uid_fg\n"
+            "Uid mode: RECORD_AUDIO: foreground\n"
+            "RECORD_AUDIO: allow; time=+2m ago\n"
+            "PKG=com.kb.uid_short\n"
+            "Uid mode: foreground\n"
+            "RECORD_AUDIO: allow; time=+1m ago\n"
+            "PKG=com.kb.uid_ignore\n"
+            "Uid mode: RECORD_AUDIO: ignore\n"
+            "PKG=com.kb.default_fg\n"
+            "No operations.\n"
+            "Default mode: foreground\n"
+            "PKG=com.kb.no_ops\n"
+            "No operations.\n"
+            "PKG=com.kb.garbage\n"
+            "some unexpected text\n"
+        )
+        parsed = probe.parse_single_appop_block(raw, "RECORD_AUDIO")
+        self.assertEqual(parsed["com.kb.uid_fg"], "foreground")
+        self.assertEqual(parsed["com.kb.uid_short"], "foreground")
+        self.assertEqual(parsed["com.kb.uid_ignore"], "ignore")
+        self.assertEqual(parsed["com.kb.default_fg"], "foreground")
+        self.assertEqual(parsed["com.kb.no_ops"], "default")
+        self.assertEqual(parsed["com.kb.garbage"], "unknown")
+
+    def test_fix_ime_balanced_reserves_soft_cap_warns_unprobed_and_blocks_debloat_overlap(self) -> None:
+        fix = make_originos_probe_fixture()
+        fix["installed_categories"]["messaging_core"] = [f"com.example.chat{i}" for i in range(20)] + ["com.zing.zalo"]
+        ime_pkg = "com.example.senboard"
+
+        plan = generate_plan.build_plan(fix, mode="balanced", fix_ime=[ime_pkg])
+        self.assertEqual(plan["ime_packages"], [ime_pkg])
+        self.assertLessEqual(len(set(plan["core_whitelist"]) | set(plan["ime_packages"])), 18)
+        self.assertTrue(any("not inspected by probe.py" in w for w in plan["warnings"]))
+
+        # Null ime section in probe.json must not raise AttributeError
+        fix_null_ime = dict(fix)
+        fix_null_ime["ime"] = None
+        plan_null_ime = generate_plan.build_plan(fix_null_ime, mode="focused", fix_ime=[ime_pkg])
+        self.assertEqual(plan_null_ime["ime_packages"], [ime_pkg])
+        self.assertTrue(any("not inspected by probe.py" in w for w in plan_null_ime["warnings"]))
+
+        with self.assertRaises(ValueError):
+            generate_plan.build_plan(fix, mode="focused", fix_ime=["com.vivo.browser"], debloat_packages=["com.vivo.browser"])
+
+    def test_ota_drift_edge_cases_legacy_bundle_security_phase_partial_and_unreadable(self) -> None:
+        import ota_drift
+        import plan_runtime
+
+        fix = make_originos_probe_fixture()
+        init_state = self._initial_device_state(fix)
+        ota_script = Path(__file__).resolve().parent.parent / "ota_drift.py"
+
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            # 1. Reject non-literal PLAN without executing code
+            evil_dir = td / "evil"
+            evil_dir.mkdir()
+            pwn_marker = td / "pwned.txt"
+            (evil_dir / "run_plan.py").write_text(
+                f"PLAN = __import__('pathlib').Path({str(pwn_marker)!r}).write_text('pwn')\n",
+                encoding="utf-8",
+            )
+            (evil_dir / "journal.json").write_text("{}", encoding="utf-8")
+            res_evil = subprocess.run([sys.executable, str(ota_script), "--session", str(evil_dir)], capture_output=True, text=True)
+            self.assertEqual(res_evil.returncode, 2)
+            self.assertFalse(pwn_marker.exists())
+
+            # 2. Malformed PLAN missing required structure returns exit 2 cleanly (no uncaught KeyError)
+            bad_dir = td / "bad"
+            bad_dir.mkdir()
+            (bad_dir / "run_plan.py").write_text(
+                "PLAN = {'session': 'abc', 'binding': {'salt': 's', 'digest': 'd'}, 'model': 'M', 'build': 'B'}\n",
+                encoding="utf-8",
+            )
+            (bad_dir / "journal.json").write_text(json.dumps({"session": "abc", "phase": "verified", "rows": []}), encoding="utf-8")
+            res_bad = subprocess.run([sys.executable, str(ota_script), "--session", str(bad_dir)], capture_output=True, text=True)
+            self.assertEqual(res_bad.returncode, 2)
+            self.assertNotIn("Traceback", res_bad.stderr)
+
+            # 3. Apply a real session, then verify rolled_back rejection, partial failed-app skip, legacy bundle, unreadable, model/build guards
+            pfile = td / "probe.json"
+            out_dir = td / "session-01"
+            pfile.write_text(json.dumps(fix), encoding="utf-8")
+            self.assertEqual(
+                generate_plan.main(["--probe", str(pfile), "--oem-tweaks", "--reduce-scans", "--out-dir", str(out_dir)]),
+                0,
+            )
+            env, state_path, _ = self._setup_fake_adb(td, init_state)
+            self.assertEqual(
+                subprocess.run([sys.executable, str(out_dir / "run_plan.py"), "apply"], env=env, capture_output=True).returncode,
+                0,
+            )
+
+            # 3a. Simulate legacy v3.0/v3.1 PLAN (no ime_packages, no ime_grants, no binding.source) + Python API emit=None
+            legacy_dir = td / "legacy"
+            legacy_dir.mkdir()
+            plan_obj = ota_drift.extract_plan(out_dir / "run_plan.py")
+            plan_obj.pop("ime_packages", None)
+            plan_obj.pop("ime_grants", None)
+            plan_obj["binding"] = {
+                "salt": plan_obj["binding"]["salt"],
+                "digest": plan_obj["binding"]["digest"],
+            }
+            (legacy_dir / "run_plan.py").write_text("PLAN = " + repr(plan_obj) + "\n", encoding="utf-8")
+            journal_data = json.loads((out_dir / "journal.json").read_text(encoding="utf-8"))
+            journal_data.pop("apps", None)
+            (legacy_dir / "journal.json").write_text(json.dumps(journal_data, indent=2), encoding="utf-8")
+
+            st = json.loads(state_path.read_text(encoding="utf-8"))
+            st["device"]["build_display"] = "PD2400_A_17.0.2.0.W10"
+            state_path.write_text(json.dumps(st, indent=2), encoding="utf-8")
+
+            with mock.patch.dict(os.environ, env, clear=False):
+                summary_legacy = ota_drift.run_ota_drift(legacy_dir)  # default emit=None must not raise NameError
+            self.assertEqual(summary_legacy["reset"], 0)
+            self.assertEqual(summary_legacy["unreadable"], 0)
+            self.assertTrue(summary_legacy["build_changed"])
+
+            # 3b. Partial session with failed app & restored row must not falsely report [RESET_BY_OTA]
+            partial_dir = td / "partial"
+            partial_dir.mkdir()
+            (partial_dir / "run_plan.py").write_text((out_dir / "run_plan.py").read_text(encoding="utf-8"), encoding="utf-8")
+            partial_j = json.loads((out_dir / "journal.json").read_text(encoding="utf-8"))
+            partial_j["phase"] = "partial"
+            partial_j["rows"][0]["status"] = "restored"
+            (partial_dir / "journal.json").write_text(json.dumps(partial_j, indent=2), encoding="utf-8")
+            st["settings"][partial_j["rows"][0]["key"]] = "1"
+            state_path.write_text(json.dumps(st, indent=2), encoding="utf-8")
+            res_partial = subprocess.run(
+                [sys.executable, str(ota_script), "--session", str(partial_dir), "--json"],
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res_partial.returncode, 0, res_partial.stdout + res_partial.stderr)
+            self.assertEqual(json.loads(res_partial.stdout)["reset"], 0)
+            # Restore setting for next checks
+            st["settings"][partial_j["rows"][0]["key"]] = "0"
+            state_path.write_text(json.dumps(st, indent=2), encoding="utf-8")
+
+            # 3b-ii. Partial session where ALL rows were restored/skipped (0 checkable items) must exit 3 loudly
+            zero_dir = td / "zero-checkable"
+            zero_dir.mkdir()
+            (zero_dir / "run_plan.py").write_text((out_dir / "run_plan.py").read_text(encoding="utf-8"), encoding="utf-8")
+            zero_j = json.loads((out_dir / "journal.json").read_text(encoding="utf-8"))
+            zero_j["phase"] = "partial"
+            for r in zero_j["rows"]:
+                r["status"] = "restored"
+            (zero_dir / "journal.json").write_text(json.dumps(zero_j, indent=2), encoding="utf-8")
+            res_zero_runner = subprocess.run(
+                [sys.executable, str(zero_dir / "run_plan.py"), "drift"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_zero_runner.returncode, 3)
+            self.assertIn("No applied items to check in journal", res_zero_runner.stdout)
+            res_zero_cli = subprocess.run(
+                [sys.executable, str(ota_script), "--session", str(zero_dir)], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_zero_cli.returncode, 3)
+            self.assertIn("No applied items to check in journal", res_zero_cli.stderr)
+
+            # 3c. Rolled-back journal must be rejected by both run_plan.py drift and ota_drift.py
+            rb_j = json.loads((out_dir / "journal.json").read_text(encoding="utf-8"))
+            rb_j["phase"] = "rolled_back"
+            (out_dir / "journal.json").write_text(json.dumps(rb_j, indent=2), encoding="utf-8")
+            res_rb_runner = subprocess.run(
+                [sys.executable, str(out_dir / "run_plan.py"), "drift"], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_rb_runner.returncode, 3)
+            self.assertIn("Apply incomplete or already rolled back", res_rb_runner.stdout)
+            res_rb_cli = subprocess.run(
+                [sys.executable, str(ota_script), "--session", str(out_dir)], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_rb_cli.returncode, 2)
+            self.assertIn("Apply incomplete or already rolled back", res_rb_cli.stderr)
+
+            # Restore verified phase for model/build guard & unreadable checks
+            rb_j["phase"] = "verified"
+            (out_dir / "journal.json").write_text(json.dumps(rb_j, indent=2), encoding="utf-8")
+
+            # 3d. Different ro.product.model must be blocked
+            st["device"]["model"] = "OTHER_MODEL"
+            state_path.write_text(json.dumps(st, indent=2), encoding="utf-8")
+            res_model = subprocess.run(
+                [sys.executable, str(ota_script), "--session", str(out_dir)], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_model.returncode, 3)
+            self.assertIn("Different model", res_model.stderr)
+
+            # 3e. Empty ro.build.display.id must be blocked
+            st["device"]["model"] = fix["device"]["model"]
+            st["device"]["build_display"] = ""
+            state_path.write_text(json.dumps(st, indent=2), encoding="utf-8")
+            res_empty_b = subprocess.run(
+                [sys.executable, str(ota_script), "--session", str(out_dir)], env=env, capture_output=True, text=True
+            )
+            self.assertEqual(res_empty_b.returncode, 3)
+            self.assertIn("Unknown build", res_empty_b.stderr)
+
+            # 3f. [UNREADABLE] when read() raises Blocked
+            st["device"]["build_display"] = "PD2400_A_17.0.2.0.W10"
+            state_path.write_text(json.dumps(st, indent=2), encoding="utf-8")
+            with mock.patch.dict(os.environ, env, clear=False), mock.patch.object(
+                plan_runtime, "read", side_effect=plan_runtime.Blocked("Unknown setting")
+            ):
+                summary_unr = ota_drift.run_ota_drift(out_dir, emit=lambda _l: None)
+            self.assertGreater(summary_unr["unreadable"], 0)
+            self.assertTrue(all(i["status"] == "unreadable" for i in summary_unr["items"]))
+
+    def test_sanitize_snapshot_redacts_private_ime_component_suffix(self) -> None:
+        raw = json.dumps(
+            {
+                "ime": {
+                    "default_input_method": "com.acme.secretime/.AcmeSecretKeyboard",
+                    "default_package": "com.acme.secretime",
+                },
+                "settings": {
+                    "secure.default_input_method": "com.acme.secretime/.AcmeSecretKeyboard",
+                    "secure.enabled_input_methods": "com.acme.secretime/.AcmeSecretKeyboard:com.google.android.tts/.GoogleTTS",
+                },
+            }
+        )
+        cleaned = sanitize_snapshot.sanitize_content(raw, redact_serial=True)
+        self.assertNotIn("com.acme.secretime", cleaned)
+        self.assertNotIn("AcmeSecretKeyboard", cleaned)
+        self.assertIn("[REDACTED_COMPONENT]", cleaned)
+        self.assertIn("com.google.android.tts/.GoogleTTS", cleaned)
 
 
 if __name__ == "__main__":

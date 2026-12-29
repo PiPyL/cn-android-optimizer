@@ -89,6 +89,19 @@ LOCALE_PERM_TARGETS: dict[str, list[str]] = {
     "jp.co.c_miyabi.morelocales": ["android.permission.CHANGE_CONFIGURATION"],
 }
 
+STOCK_IME_PREFIXES = (
+    "com.android.inputmethod.",
+    "com.baidu.input",
+    "com.sohu.inputmethod",
+    "com.iflytek.inputmethod",
+    "com.vivo.ime",
+    "com.miui.ime",
+    "com.oplus.ime",
+    "com.coloros.ime",
+    "com.hihonor.ime",
+    "com.huawei.ohos.inputmethod",
+)
+
 ERROR_VALUE_MARKERS = (
     "Exception",
     "SecurityException",
@@ -272,6 +285,57 @@ def parse_appops_block(text: str) -> dict[str, dict[str, str]]:
     return out
 
 
+def parse_single_appop_block(text: str, op_name: str) -> dict[str, str]:
+    """Parse per-package `appops get --user 0 <pkg> <OP>` output (read-only diagnostic).
+
+    Handles Android 10-16 multi-line outputs including `Uid mode: <OP>: <mode>`,
+    `Uid mode: <mode>`, `<OP>: <mode>; time=...`, and `No operations. / Default mode: <mode>`.
+    When both UID and package modes appear, returns the strictest effective restriction.
+    """
+    rank = {"allow": 0, "default": 1, "foreground": 2, "ignore": 3, "deny": 4}
+    uid_re = re.compile(
+        rf"^Uid mode:\s*(?:{re.escape(op_name)}:\s*)?(allow|ignore|deny|default|foreground)\b",
+        re.I,
+    )
+    op_re = re.compile(
+        rf"^{re.escape(op_name)}:\s*(allow|ignore|deny|default|foreground)\b",
+        re.I,
+    )
+    default_re = re.compile(
+        r"\bDefault mode:\s*(allow|ignore|deny|default|foreground)\b",
+        re.I,
+    )
+    out: dict[str, str] = {}
+    for section in re.split(r"(?m)^PKG=", text)[1:]:
+        pkg, _, raw = section.partition("\n")
+        pkg = pkg.strip()
+        if not pkg:
+            continue
+        found: list[str] = []
+        saw_no_ops = False
+        for line in raw.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            m = uid_re.match(stripped) or op_re.match(stripped)
+            if m:
+                found.append(m.group(1).lower())
+                continue
+            md = default_re.search(stripped)
+            if md:
+                found.append(md.group(1).lower())
+                continue
+            if re.fullmatch(r"No operations\.?", stripped, re.I):
+                saw_no_ops = True
+        if found:
+            out[pkg] = max(found, key=lambda mode: rank[mode])
+        elif saw_no_ops:
+            out[pkg] = "default"
+        else:
+            out[pkg] = "unknown"
+    return out
+
+
 def parse_batterystats_top_uids(
     bs_text: str, uid_map: dict[int, list[str]], limit: int = 15
 ) -> dict[str, Any]:
@@ -399,7 +463,12 @@ def pick_device(requested_serial: Optional[str]) -> tuple[str, str]:
     return devices[0]
 
 
-def collect_live_probe(serial: Optional[str], redact_serial: bool = False, apps=None) -> dict[str, Any]:
+def collect_live_probe(
+    serial: Optional[str],
+    redact_serial: bool = False,
+    apps=None,
+    ime_apps=None,
+) -> dict[str, Any]:
     dev_serial, dev_state = pick_device(serial)
     if dev_state == "no_permissions":
         raise RuntimeError(
@@ -467,6 +536,8 @@ echo "___SETTINGS___"
 echo "secure.assistant=$(settings get --user 0 secure assistant 2>/dev/null)"
 echo "secure.voice_interaction_service=$(settings get --user 0 secure voice_interaction_service 2>/dev/null)"
 echo "secure.voice_recognition_service=$(settings get --user 0 secure voice_recognition_service 2>/dev/null)"
+echo "secure.default_input_method=$(settings get --user 0 secure default_input_method 2>/dev/null)"
+echo "secure.enabled_input_methods=$(settings get --user 0 secure enabled_input_methods 2>/dev/null)"
 echo "secure.location_mode=$(settings get --user 0 secure location_mode 2>/dev/null)"
 echo "global.assisted_gps_enabled=$(settings get global assisted_gps_enabled 2>/dev/null)"
 echo "global.wifi_scan_always_enabled=$(settings get global wifi_scan_always_enabled 2>/dev/null)"
@@ -485,6 +556,8 @@ echo "___DOZE_WHITELIST___"
 dumpsys deviceidle whitelist 2>/dev/null
 echo "___VOICEINTERACTION___"
 dumpsys voiceinteraction 2>/dev/null | head -n 60
+echo "___IME_LIST___"
+ime list -s 2>/dev/null || true
 """
     rc1, out1, err1 = _run_adb(dev_serial, "shell", batch1_script, timeout=30)
     if rc1 != 0 and "___PROPS___" not in out1:
@@ -589,6 +662,54 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
             unavailable_apps.append(pkg)
             continue
         notify_targets[pkg] = ["android.permission.POST_NOTIFICATIONS"]
+
+    raw_default_ime = settings.get("secure.default_input_method", "")
+    default_ime = "" if raw_default_ime in ("", "null") else raw_default_ime
+    default_ime_pkg = default_ime.split("/", 1)[0] if "/" in default_ime else ""
+    enabled_ime_pkgs: list[str] = []
+    for line in sections.get("IME_LIST", "").splitlines():
+        token = line.strip()
+        if "/" in token:
+            cand = token.split("/", 1)[0].strip()
+            if re.fullmatch(r"[A-Za-z][\w]*(?:\.[A-Za-z]\w*)+", cand, re.ASCII) and cand not in enabled_ime_pkgs:
+                enabled_ime_pkgs.append(cand)
+    if not enabled_ime_pkgs:
+        raw_enabled_ime = settings.get("secure.enabled_input_methods", "")
+        if raw_enabled_ime and raw_enabled_ime != "null":
+            for entry in raw_enabled_ime.split(":"):
+                if "/" in entry:
+                    cand = entry.split("/", 1)[0].strip()
+                    if re.fullmatch(r"[A-Za-z][\w]*(?:\.[A-Za-z]\w*)+", cand, re.ASCII) and cand not in enabled_ime_pkgs:
+                        enabled_ime_pkgs.append(cand)
+
+    ime_unavailable: list[str] = []
+    explicit_ime_pkgs: list[str] = []
+    for pkg in ime_apps or []:
+        pkg = pkg.strip()
+        if not pkg:
+            continue
+        if not re.fullmatch(r"[A-Za-z][\w]*(?:\.[A-Za-z]\w*)+", pkg, re.ASCII):
+            raise RuntimeError("INVALID_PACKAGE")
+        if pkg not in installed_u0:
+            ime_unavailable.append(pkg)
+            continue
+        if pkg not in explicit_ime_pkgs:
+            explicit_ime_pkgs.append(pkg)
+
+    auto_ime_pkgs: list[str] = []
+    if default_ime_pkg and default_ime_pkg in installed_u0 and default_ime_pkg not in explicit_ime_pkgs:
+        auto_ime_pkgs.append(default_ime_pkg)
+    for cand in enabled_ime_pkgs:
+        if len(auto_ime_pkgs) >= 3:
+            break
+        if cand in installed_u0 and cand not in explicit_ime_pkgs and cand not in auto_ime_pkgs:
+            if not any(cand.startswith(pref) for pref in STOCK_IME_PREFIXES):
+                auto_ime_pkgs.append(cand)
+    ime_probe_pkgs = explicit_ime_pkgs + auto_ime_pkgs
+    ime_perm_targets: dict[str, list[str]] = {
+        pkg: ["android.permission.RECORD_AUDIO"] for pkg in ime_probe_pkgs
+    }
+
     all_perm_targets: dict[str, list[str]] = {}
     for src_map in (
         notify_targets,
@@ -598,6 +719,7 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
         companion_perm_targets,
         GPS_PERM_TARGETS,
         LOCALE_PERM_TARGETS,
+        ime_perm_targets,
     ):
         for pkg, plist in src_map.items():
             all_perm_targets.setdefault(pkg, [])
@@ -605,7 +727,12 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
                 if perm not in all_perm_targets[pkg]:
                     all_perm_targets[pkg].append(perm)
 
-    bucket_pkgs = sorted({p for plist in installed_by_cat.values() for p in plist} | set(doze_user) | set(notify_targets))
+    bucket_pkgs = sorted(
+        {p for plist in installed_by_cat.values() for p in plist}
+        | set(doze_user)
+        | set(notify_targets)
+        | set(ime_probe_pkgs)
+    )
 
     awk_u0_filter = (
         "/^Hidden system packages:/{done=1; f=0; next} "
@@ -641,6 +768,11 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
             f'for _op in RUN_IN_BACKGROUND RUN_ANY_IN_BACKGROUND WAKE_LOCK; do '
             f'echo "OP=$_op"; appops get --user 0 {pkg} "$_op" 2>/dev/null || true; done'
         )
+    if ime_probe_pkgs:
+        batch2_lines.append('echo "___IME_MIC_APPOPS___"')
+        for pkg in ime_probe_pkgs:
+            batch2_lines.append(f'echo "PKG={pkg}"')
+            batch2_lines.append(f'appops get --user 0 {pkg} RECORD_AUDIO 2>/dev/null || true')
 
     rc2, out2, err2 = _run_adb(dev_serial, "shell", "\n".join(batch2_lines), timeout=45)
     if rc2 != 0 and "___GEARHEAD_FLAGS___" not in out2:
@@ -756,6 +888,25 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
             buckets[k.strip()] = int(v) if v.isdigit() else None
 
     appops_user0 = parse_appops_block(sec2.get("APPOPS", ""))
+    ime_mic_appops = parse_single_appop_block(sec2.get("IME_MIC_APPOPS", ""), "RECORD_AUDIO")
+    doze_user_set = set(doze_user)
+    ime_report = {
+        "default_input_method": default_ime,
+        "default_package": default_ime_pkg,
+        "enabled_packages": enabled_ime_pkgs,
+        "inspected_packages": ime_probe_pkgs,
+        "unavailable": ime_unavailable,
+        "apps": {
+            pkg: {
+                "in_doze_whitelist": pkg in doze_user_set,
+                "standby_bucket": buckets.get(pkg),
+                "record_audio_granted": perms_report.get(pkg, {}).get("android.permission.RECORD_AUDIO"),
+                "record_audio_appop": ime_mic_appops.get(pkg, "unknown"),
+                "background_appops": appops_user0.get(pkg, {}),
+            }
+            for pkg in ime_probe_pkgs
+        },
+    }
 
     # Batch 3: batterystats (graceful timeout fallback) + filtered speech logcat
     try:
@@ -863,6 +1014,7 @@ dumpsys voiceinteraction 2>/dev/null | head -n 60
             "preferred_google_recognition": preferred_recog,
             "recent_errors": voice_errors,
         },
+        "ime": ime_report,
         "roles": roles,
         "settings": settings,
         "permissions_user0": perms_report,
@@ -884,13 +1036,19 @@ def main(argv: Optional[list[str]] = None) -> int:
         description="Read-only universal probe for Chinese domestic Android phones."
     )
     parser.add_argument("--apps", help="Additional user-0 package names, comma separated")
+    parser.add_argument("--ime", help="Additional user-0 third-party keyboard (IME) package names, comma separated")
     parser.add_argument("--serial", help="Target ADB device serial (optional when single device)")
     parser.add_argument("--out", help="Write probe JSON to this path instead of stdout")
     parser.add_argument("--redact-serial", action="store_true", help="Redact device serial in output JSON")
     args = parser.parse_args(argv)
 
     try:
-        report = collect_live_probe(args.serial, redact_serial=args.redact_serial, apps=args.apps.split(",") if args.apps else [])
+        report = collect_live_probe(
+            args.serial,
+            redact_serial=args.redact_serial,
+            apps=args.apps.split(",") if args.apps else [],
+            ime_apps=args.ime.split(",") if args.ime else [],
+        )
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
