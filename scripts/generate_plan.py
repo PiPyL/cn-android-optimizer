@@ -124,14 +124,16 @@ def select_doze_core_apps(
     redzone: dict[str, Any],
     custom_keep: Optional[list[str]] = None,
     allow_large_whitelist: bool = False,
+    reserve_pkgs: Optional[list[str]] = None,
 ) -> tuple[list[str], list[str]]:
-    """Honor explicit targets first, then reserve room for chat and banking apps."""
+    """Honor explicit targets first, then reserve room for chat, banking, and explicit IME apps."""
     warnings: list[str] = []
     cap = int(redzone.get("doze_whitelist_soft_cap", 18))
     cats = probe.get("installed_categories", {})
 
     priority = list(dict.fromkeys(validate_package(p) for p in (custom_keep or [])))
-    if len(priority) > cap and not allow_large_whitelist:
+    reserved = list(dict.fromkeys(validate_package(p) for p in (reserve_pkgs or [])))
+    if len(set(priority) | set(reserved)) > cap and not allow_large_whitelist:
         raise ValueError("Requested list exceeds soft cap. Review --allow-large-whitelist.")
     fcm = cats.get("google_fcm_core", [p for p in cats.get("google_core", [])
                                      if p in {"com.google.android.gms", "com.google.android.gsf"}])
@@ -140,16 +142,24 @@ def select_doze_core_apps(
     preferred = ("com.zing.zalo", "com.facebook.orca", "com.whatsapp", "org.telegram.messenger")
     chats = [pkg for pkg in preferred if pkg in messages]
     ordered = list(dict.fromkeys(validate_package(p) for p in priority + fcm + chats + banks + messages))
-    if len(ordered) > cap and not allow_large_whitelist:
-        trimmed = ordered[cap:]
-        ordered = ordered[:cap]
+    reserved_set = set(reserved)
+    if not allow_large_whitelist:
+        selected: list[str] = []
+        trimmed: list[str] = []
+        for pkg in ordered:
+            if pkg in reserved_set or len(set(selected) | reserved_set) < cap:
+                selected.append(pkg)
+            else:
+                trimmed.append(pkg)
+        ordered = selected
+        if trimmed:
+            warnings.append(
+                f"Doze whitelist capped at {cap} apps for standby battery health; omitted: {', '.join(trimmed)} "
+                "(pass --allow-large-whitelist or --keep-apps to customize)."
+            )
+    elif len(set(ordered) | reserved_set) > cap:
         warnings.append(
-            f"Doze whitelist capped at {cap} apps for standby battery health; omitted: {', '.join(trimmed)} "
-            "(pass --allow-large-whitelist or --keep-apps to customize)."
-        )
-    elif len(ordered) > cap:
-        warnings.append(
-            f"Doze whitelist has {len(ordered)} apps (above recommended soft cap {cap}); monitor idle battery."
+            f"Doze whitelist has {len(set(ordered) | reserved_set)} apps (above recommended soft cap {cap}); monitor idle battery."
         )
     return ordered, warnings
 
@@ -171,6 +181,8 @@ def build_plan(
     trim_apps=None,
     reduce_scans=False,
     maps_mic=False,
+    fix_ime: Optional[list[str]] = None,
+    grant_ime_mic: bool = False,
     symptom="delay",
     lang="en",
     extra_actions_payload: Optional[dict[str, Any]] = None,
@@ -288,6 +300,9 @@ def build_plan(
 
     if grant_assistant_personal_perms and not (fix_voice or mode in {"voice", "all"}):
         raise ValueError("Personal grants require explicit voice setup.")
+    ime_pkgs = list(dict.fromkeys(validate_package(p) for p in (fix_ime or [])))
+    if grant_ime_mic and not ime_pkgs:
+        raise ValueError("IME microphone grant requires --fix-ime.")
     if only_apps and (custom_keep or mode not in {"focused", "notifications"}):
         raise ValueError("--only-apps cannot be combined with --keep-apps or a broader preset.")
     if custom_keep:
@@ -327,12 +342,53 @@ def build_plan(
         if len(core_wl) > redzone["doze_whitelist_soft_cap"] and not allow_large_whitelist:
             raise ValueError("Explicit selection exceeds cap. Review --allow-large-whitelist.")
     elif do_notify:
-        core_wl, wl_warns = select_doze_core_apps(probe, redzone, custom_keep, allow_large_whitelist)
+        core_wl, wl_warns = select_doze_core_apps(
+            probe, redzone, custom_keep, allow_large_whitelist, reserve_pkgs=ime_pkgs
+        )
         warnings.extend(wl_warns)
 
-    # Protected keep-set (protects FCM core, wearables/smartwatches, digital car keys, and --keep-apps)
+    # 1b. Third-party keyboard (IME) anti-kill & optional mic grant (decoupled from POST_NOTIFICATIONS)
+    probe_ime = probe.get("ime") if isinstance(probe.get("ime"), dict) else {}
+    ime_unavail = set(probe_ime.get("unavailable", []))
+    for pkg in ime_pkgs:
+        if pkg in ime_unavail:
+            raise ValueError(f"IME package unavailable on owner profile: {pkg}")
+    if len(set(core_wl) | set(ime_pkgs)) > redzone["doze_whitelist_soft_cap"] and not allow_large_whitelist:
+        raise ValueError("Requested list exceeds soft cap. Review --allow-large-whitelist.")
+    ime_grants: dict[str, list[str]] = {}
+    probed_ime_apps = probe_ime.get("apps", {}) if isinstance(probe_ime, dict) else {}
+    for pkg in ime_pkgs:
+        if pkg not in probed_ime_apps:
+            warnings.append(
+                f"IME package {pkg} was not inspected by probe.py; re-run probe.py --ime {pkg} "
+                "to verify RECORD_AUDIO permission and OEM AppOps state before applying."
+            )
+        ime_info = probed_ime_apps.get(pkg, {})
+        mic_granted = ime_info.get("record_audio_granted")
+        if mic_granted is None:
+            mic_granted = probe.get("permissions_user0", {}).get(pkg, {}).get("android.permission.RECORD_AUDIO")
+        mic_appop = ime_info.get("record_audio_appop", "unknown")
+        if mic_appop in {"ignore", "deny", "foreground"}:
+            warnings.append(
+                f"OEM Privacy/Security Manager limits RECORD_AUDIO AppOps ({mic_appop}) for keyboard {pkg}; "
+                "allow microphone in OEM App Permissions / Privacy settings."
+            )
+        if grant_ime_mic:
+            if mic_granted is None:
+                raise ValueError(
+                    f"IME microphone state unknown for {pkg}. Re-run probe.py --ime {pkg} or grant manually."
+                )
+            if mic_granted is False:
+                ime_grants[pkg] = ["android.permission.RECORD_AUDIO"]
+        elif mic_granted is False:
+            advisories.append(
+                f"Keyboard {pkg} lacks RECORD_AUDIO permission; pass --grant-ime-mic with owner approval "
+                "to grant voice typing microphone access."
+            )
+
+    # Protected keep-set (protects FCM core, wearables/smartwatches, digital car keys, active IMEs, and --keep-apps)
     companion_protected = set(cats.get("wearables_and_car_companions", [])) | set(cats.get("car_key_companion", []))
-    protected_keep = set(core_wl) | {"com.google.android.gms", "com.google.android.gsf"} | companion_protected
+    protected_keep = set(core_wl) | set(ime_pkgs) | {"com.google.android.gms", "com.google.android.gsf"} | companion_protected
     if fix_gps:
         protected_keep.add("com.google.android.apps.maps")
     if custom_keep:
@@ -621,7 +677,7 @@ def build_plan(
         )
     if clean_debloat:
         warnings.append("Review recovery for this exact build before removal. Data and reinstall are not guaranteed.")
-    if set(clean_debloat) & set(custom_keep or []):
+    if set(clean_debloat) & (set(custom_keep or []) | set(ime_pkgs)):
         raise ValueError("Cannot keep and remove the same app.")
     diagnostics = probe.get("notifications", {})
     if diagnostics.get("diagnostic_error"):
@@ -676,6 +732,8 @@ def build_plan(
         "battery_advisories": battery_advisories,
         "core_whitelist": core_wl,
         "newly_whitelisted": [p for p in core_wl if p not in orig_wl],
+        "ime_packages": ime_pkgs,
+        "ime_grants": ime_grants,
         "voice": voice_actions,
         "battery_settings": battery_settings,
         "trim_whitelist": trim_wl,
@@ -748,6 +806,11 @@ def render_summary_md(plan):
                 lines.append(f"- {step['instruction']} {step['label']}".rstrip())
     if plan["play_links"]["enabled"]:
         lines.append("- Verify market:// and https://play.google.com separately, then open both manually.")
+    for pkg in plan.get("ime_packages", []):
+        lines.append(
+            f"- Keyboard {pkg}: enable OEM Autostart, set battery to Unrestricted/High background power, "
+            "disable Pause app activity if unused, and review Secure Keyboard for password fields manually in Settings."
+        )
     for step in plan["extra_ui_steps"]:
         lines.append(f"- {step['title']} | {step['menu_path']} | {step['instruction']} | {step['source_url']}")
     lines += ["", "## Data-Driven BatteryStats Top Drainers", "",
@@ -761,6 +824,7 @@ def render_readme_md(plan):
 Review plan_summary.md with the owner. Keep this directory private and intact.
 With Python 3.9+ and platform-tools, run python3 run_plan.py apply [SERIAL] once.
 Run python3 run_plan.py verify [SERIAL] to recheck configuration after reboot.
+Run python3 run_plan.py drift [SERIAL] for a read-only post-OTA drift report (never apply or rollback on a new build).
 Run python3 run_plan.py rollback [SERIAL] to restore journaled changes on the same build.
 Bash entry points use the same Python runner. On Windows use py -3.
 A nonzero exit means incomplete or unverified. Retain journal.json for recovery.
@@ -792,6 +856,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--trim-apps", help="Restrict only these measured trim candidates")
     parser.add_argument("--reduce-scans", action="store_true", help="Opt in to device-wide Wi-Fi and BLE scan reduction")
     parser.add_argument("--maps-mic", action="store_true", help="Grant only missing Maps microphone permission")
+    parser.add_argument(
+        "--fix-ime",
+        help="Comma-separated third-party keyboard (IME) package(s) to exempt from background killing without requiring POST_NOTIFICATIONS",
+    )
+    parser.add_argument(
+        "--grant-ime-mic",
+        action="store_true",
+        help="Opt in to granting RECORD_AUDIO to --fix-ime keyboard package(s) with owner approval",
+    )
     parser.add_argument("--keep-apps", help="Comma-separated list of custom apps to keep in Doze whitelist")
     parser.add_argument("--oem-tweaks", action="store_true", help="Include verified safe OEM-specific settings")
     parser.add_argument(
@@ -847,6 +920,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         print("BLOCKED: Invalid probe:", e, file=sys.stderr)
         return 2
     custom_keep = [p.strip() for p in args.keep_apps.split(",") if p.strip()] if args.keep_apps else None
+    fix_ime = [p.strip() for p in args.fix_ime.split(",") if p.strip()] if args.fix_ime else None
     debloat_pkgs = [p.strip() for p in args.debloat_pkgs.split(",") if p.strip()] if args.debloat_pkgs else None
     extra_payload = None
     if args.extra_actions:
@@ -868,6 +942,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             trim_apps=args.trim_apps.split(",") if args.trim_apps else None,
             reduce_scans=args.reduce_scans,
             maps_mic=args.maps_mic,
+            fix_ime=fix_ime,
+            grant_ime_mic=args.grant_ime_mic,
             custom_keep=custom_keep,
             oem_tweaks=args.oem_tweaks,
             allow_large_whitelist=args.allow_large_whitelist,

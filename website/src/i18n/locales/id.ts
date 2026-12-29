@@ -164,7 +164,7 @@ export const id: LocaleDictionary = {
   definition: {
     heading: 'Cara kerja dalam 4 langkah transparan.',
     passage:
-      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). Tinjau sebelum menerapkan. Nilai awal dicatat dan diperiksa setelah pemulihan. Pengaturan global dan Doze dapat memengaruhi profil lain. Cadangkan dahulu. Pemulihan data serta kompatibilitas bank dan NFC tidak dijamin.",
+      "CN Android Optimizer 3.2.0 (MIT, Python 3.9+). Tinjau sebelum menerapkan. Nilai awal dicatat dan diperiksa setelah pemulihan. Pengaturan global dan Doze dapat memengaruhi profil lain. Cadangkan dahulu. Pemulihan data serta kompatibilitas bank dan NFC tidak dijamin.",
     howItWorksHeading: 'Apa yang terjadi setelah Anda mengirim pesan',
     howItWorksSteps: [
       {
@@ -554,7 +554,7 @@ export const id: LocaleDictionary = {
   },
   footer: {
     tagline: 'Skill AI open-source berbahasa sederhana untuk HP Android China impor di seluruh dunia.',
-    metaLine: "MIT · 3.1.0 · Python 3.9+",
+    metaLine: "MIT · 3.2.0 · Python 3.9+",
     oemGuidesHeading: 'Panduan Merek HP',
     surfacesHeading: 'Permukaan AI & Penemuan',
     languagesHeading: 'Bahasa',

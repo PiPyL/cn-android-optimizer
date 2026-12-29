@@ -164,7 +164,7 @@ export const ar: LocaleDictionary = {
   definition: {
     heading: 'كيف تعمل عبر 4 خطوات واضحة.',
     passage:
-      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). راجع قبل التطبيق. يحفظ القيم الأصلية ويتحقق منها بعد الاستعادة. قد تؤثر الإعدادات العامة وDoze في ملفات أخرى. أنشئ نسخة احتياطية. لا يمكن ضمان استعادة البيانات أو توافق التطبيقات المصرفية وNFC.",
+      "CN Android Optimizer 3.2.0 (MIT, Python 3.9+). راجع قبل التطبيق. يحفظ القيم الأصلية ويتحقق منها بعد الاستعادة. قد تؤثر الإعدادات العامة وDoze في ملفات أخرى. أنشئ نسخة احتياطية. لا يمكن ضمان استعادة البيانات أو توافق التطبيقات المصرفية وNFC.",
     howItWorksHeading: 'ماذا يحدث فور إرسال رسالتك',
     howItWorksSteps: [
       {
@@ -554,7 +554,7 @@ export const ar: LocaleDictionary = {
   },
   footer: {
     tagline: 'مهارة ذكاء اصطناعي مفتوحة المصدر بلغة بسيطة لهواتف أندرويد الصينية حول العالم.',
-    metaLine: "MIT · 3.1.0 · Python 3.9+",
+    metaLine: "MIT · 3.2.0 · Python 3.9+",
     oemGuidesHeading: 'أدلة العلامات',
     surfacesHeading: 'مسارات الذكاء الاصطناعي والفهرسة',
     languagesHeading: 'اللغات',

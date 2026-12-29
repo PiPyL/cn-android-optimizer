@@ -107,4 +107,14 @@ If you use **Code → Download ZIP** on GitHub instead of `npx` or `git clone`:
 
 ## After an OTA
 
-Use a new probe and session on a trusted computer. Bash launchers call Python 3.9+. Without a computer, use the phone-only checklist and leave debugging off. Never replay a previous bundle.
+Use `python3 <work-dir>/session-01/run_plan.py drift` (or `python3 <skill-dir>/scripts/ota_drift.py --session <work-dir>/session-01` for older bundles) for a read-only check of which tracked settings stayed `[KEPT]` or were `[RESET_BY_OTA]`. Then use a new probe and session on a trusted computer if any item needs re-applying. Bash launchers call Python 3.9+. Without a computer, use the phone-only checklist and leave debugging off. Never replay a previous bundle.
+
+## Advanced: On-Device Termux Loopback ADB (Android 11+)
+
+For technical users who run an AI CLI (such as Claude Code, Codex CLI, Gemini CLI, or `agy` CLI) directly inside **Termux** (from F-Droid) without a PC:
+
+1. Install Python and ADB inside Termux: `pkg update && pkg install python android-tools`.
+2. Open **Settings → Developer options → Wireless debugging** and **Termux** in **split-screen** so the pairing dialog stays visible.
+3. Tap **Pair device with pairing code**, then run `adb pair 127.0.0.1:<pair-port>` and enter the 6-digit code.
+4. Connect to the listening port shown on the main Wireless debugging screen: `adb connect 127.0.0.1:<connect-port>` (this runs ADB shell as UID 2000, satisfying `run_plan.py`'s shell guard).
+5. OEM write-security toggles (Xiaomi *USB debugging (Security settings)*, ColorOS *Disable permission monitoring*) still apply. **Mandatory safety exit:** run `adb disconnect`, disable **Wireless debugging** and **Developer options**, and reboot before opening banking or national eID apps.

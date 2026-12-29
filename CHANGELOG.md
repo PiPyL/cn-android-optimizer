@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.0 — 2026-12-29
+
+- **Xiaomi debloat safety fix (`safety-redzone.json`, `oem-xiaomi-hyperos.md`, website):** Removed `com.miui.analytics` and `com.miui.msa.global` from `safe_debloat_candidates` to prevent dependent daemon retry/wakelock loops that block CPU deep sleep; documented *Authorization & revocation* (`msa` off) and in-app recommendation toggles instead.
+- **Post-OTA read-only drift audit (`plan_runtime.py`, `scripts/ota_drift.py`):** Added `run_plan.py drift` for new bundles and standalone `scripts/ota_drift.py --session <dir> [--json]` (compatible with existing v3.0/v3.1 bundles via safe `ast.literal_eval` parsing) to report `[KEPT]`, `[RESET_BY_OTA]`, and `[UNREADABLE]` items after an OTA build change without modifying `journal.json` or the device, while keeping `apply`, `verify`, and `rollback` strictly blocked on build changes.
+- **Third-party keyboard (IME) anti-kill & mic diagnosis (`probe.py`, `generate_plan.py`, `plan_runtime.py`):** Added read-only IME discovery (`default_input_method`, `ime list -s`, `--ime`, background state, runtime `RECORD_AUDIO`, and `RECORD_AUDIO` AppOps) plus opt-in `--fix-ime <pkg>` and separate opt-in `--grant-ime-mic`, decoupled from `POST_NOTIFICATIONS` preflight checks so lightweight keyboards are not skipped.
+- **Honest hard limits & community playbooks (`references/*.md`):** Documented non-root limits for screen-off *"Hey Google"*, native *Circle to Search*, built-in OEM AI, and Gallery Footprint Map; added UI-only Private DNS safety guidance (preventing captive-portal lockouts on hidden-UI CN ROMs), HyperOS 3 / Xiaomi 17 Gallery Arabic locale troubleshooting, OriginOS 7 / HyperOS 3 hardware-verification status notes, and an Advanced Termux loopback ADB note.
+
 ## 3.1.0 — 2026-12-28
 
 - Notification checks now cover owner-profile state, channel counts, likely call channels, mobile data restrictions, lock-screen visibility, Do Not Disturb, power saving and full-screen AppOps where available. Added 18 regional banking packages. Custom apps still use --apps.

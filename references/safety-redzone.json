@@ -288,8 +288,6 @@
       "com.oppo.market"
     ],
     "xiaomi_hyperos": [
-      "com.miui.analytics",
-      "com.miui.msa.global",
       "com.miui.daemon",
       "com.miui.yellowpage",
       "com.miui.hybrid",

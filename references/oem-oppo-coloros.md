@@ -60,4 +60,6 @@ Present this checklist in the user's language:
 
 - **Autostart cap:** Some ColorOS CN builds enforce a strict 5-app cap in the UI Autostart list; combine UI Autostart for top-5 apps with ADB Doze/AppOps for the remaining core apps.
 - **Regional call/network lock & hardware bands:** Certain China-domestic OnePlus/realme units trigger a carrier region lock outside China, and missing physical 5G/4G modem bands cannot be added via ADB.
+- **Google AI / Gemini vs Breeno System AI:** Standalone Gemini and Google Maps voice work via `--fix-voice`, whereas screen-off *"Hey Google / Ok Google"* hotword detection, native *Circle to Search*, and built-in ColorOS/Breeno system AI cannot be replaced via non-root ADB.
+- **Album Map View:** Built inside `com.coloros.gallery3d` and cannot be stripped separately via ADB; do not uninstall the stock Gallery app (breaks Camera photo review)—deny Camera *Location* permission or use Google Photos instead.
 - Verify support on this build and test each requested feature separately. A system package alone does not establish working car projection.

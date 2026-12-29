@@ -58,4 +58,6 @@ Present this checklist in the user's language:
 
 ## 5. Honest Hard Limits (Report Upfront)
 
+- **Google AI / Gemini vs YOYO System AI:** Standalone Gemini and Google Maps voice work via `--fix-voice`, whereas screen-off *"Hey Google / Ok Google"* hotword detection, native *Circle to Search*, and built-in MagicOS/YOYO system AI cannot be replaced via non-root ADB.
+- **Album Map View:** Built inside the stock Gallery app and cannot be removed separately via ADB; deny Camera *Location* permission or use Google Photos instead of removing the stock Gallery.
 - Verify support on this build and test each requested feature separately. A system package alone does not establish working car projection.

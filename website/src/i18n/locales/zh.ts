@@ -164,7 +164,7 @@ export const zh: LocaleDictionary = {
   definition: {
     heading: '透明可控的 4 步优化流程。',
     passage:
-      "CN Android Optimizer 3.1.0 (MIT, Python 3.9+). 先审核再应用. 保存原始值并在恢复后回读检查。 全局设置和 Doze 可能影响其他用户。 请先备份。无法保证数据恢复、银行应用及 NFC 的兼容性。",
+      "CN Android Optimizer 3.2.0 (MIT, Python 3.9+). 先审核再应用. 保存原始值并在恢复后回读检查。 全局设置和 Doze 可能影响其他用户。 请先备份。无法保证数据恢复、银行应用及 NFC 的兼容性。",
     howItWorksHeading: '发出消息后 AI 会按这 4 步执行',
     howItWorksSteps: [
       {
@@ -554,7 +554,7 @@ export const zh: LocaleDictionary = {
   },
   footer: {
     tagline: '面向全球用户的国行安卓免 Root 开源对话式 AI Skill。',
-    metaLine: "MIT · 3.1.0 · Python 3.9+",
+    metaLine: "MIT · 3.2.0 · Python 3.9+",
     oemGuidesHeading: '品牌指南',
     surfacesHeading: 'AI 与索引入口',
     languagesHeading: '支持语言',

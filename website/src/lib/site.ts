@@ -6,8 +6,8 @@ export const SITE_URL = (
 
 export const SITE_NAME = 'CN Android Optimizer';
 export const REPO_URL = 'https://github.com/PiPyL/cn-android-optimizer';
-export const VERSION = '3.1.0';
-export const LAST_VERIFIED = '2026-12-28';
+export const VERSION = '3.2.0';
+export const LAST_VERIFIED = '2026-12-29';
 
 export const LOCALE_ORDER = ['en', 'vi', 'zh', 'es', 'pt', 'ru', 'id', 'ar'] as const;
 export type Locale = (typeof LOCALE_ORDER)[number];

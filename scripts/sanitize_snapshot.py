@@ -99,8 +99,11 @@ def _redact_banking_in_text(text: str, banking_pkgs: list[str], banking_map: dic
     for pkg in banking_pkgs:
         if pkg in out:
             placeholder = _get_banking_placeholder(pkg, banking_map)
-            pattern = re.compile(rf"(?<![A-Za-z0-9_.]){re.escape(pkg)}(?![A-Za-z0-9_.])")
-            out = pattern.sub(placeholder, out)
+            pattern = re.compile(rf"(?<![A-Za-z0-9_.]){re.escape(pkg)}(/[A-Za-z0-9_.$]+)?(?![A-Za-z0-9_.])")
+            out = pattern.sub(
+                lambda m, ph=placeholder: f"{ph}/[REDACTED_COMPONENT]" if m.group(1) else ph,
+                out,
+            )
     return out
 
 

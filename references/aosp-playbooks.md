@@ -93,6 +93,8 @@ So cùng khoảng thời gian, cùng SIM, sóng, Wi-Fi, màn hình luôn bật, 
 
 Giữ quét Wi-Fi và Bluetooth theo mặc định, đặc biệt khi chạy giao hàng. [Quét mạng hỗ trợ định vị](https://support.google.com/android/answer/3467281?hl=vi). Chỉ dùng --reduce-scans nếu chủ máy chấp nhận ảnh hưởng toàn máy. Với GPS, thử ngoài trời, quyền vị trí chính xác khi dùng ứng dụng, độ chính xác vị trí Google nếu có, và kiểm tra cùng tuyến đường. --fix-gps không tắt BLE. Không cấp vị trí nền chỉ để sửa độ chính xác khi mở Maps.
 
+**Private DNS (AdGuard / Cloudflare / Quad9) — chỉ hướng dẫn UI:** Nếu ROM hiển thị mục *Private DNS* (*DNS riêng tư* / *私人 DNS*) trong Cài đặt Mạng, chủ máy có thể tự thử `dns.adguard-dns.com`, `one.one.one.one` hoặc `dns.quad9.net` ngay trên điện thoại để dễ tắt khi cần. **Không ép `private_dns_mode=hostname` qua ADB** trên các bản ROM nội địa ẩn menu Private DNS: khi ra Wi-Fi công cộng có trang đăng nhập (captive portal) hoặc mạng chặn cổng 853 (DoT), máy sẽ mất mạng hoàn toàn mà không có công tắc trên điện thoại để tắt cho tới khi kết nối lại máy tính.
+
 ## SIM, VoLTE và 5G
 
 Kiểm tra SIM dữ liệu, cuộc gọi thường, vùng phủ, gói cước, cấu hình IMS và băng tần đúng mã máy. Thử đổi khe SIM hoặc đối chiếu SIM trên thiết bị tương thích khi thuận tiện. Kiểm tra riêng việc giữ kết nối dữ liệu trong cuộc gọi. Với [MobiFone](https://www.mobifone.vn/tin-tuc/chi-tiet/mobifone-dong-hanh-cung-khach-hang-chuyen-doi-khi-tat-song-2g-26641), khi cần đăng ký VoLTE, hướng dẫn là DK VOLTE gửi 9199. Xác nhận điều kiện hiện tại với nhà mạng, để chủ máy tự quyết định gửi. Không tự gửi SMS, quay mã ẩn hoặc ép IMS. ADB không thêm băng tần vật lý hay mở khóa vùng.
@@ -101,7 +103,11 @@ Kiểm tra SIM dữ liệu, cuộc gọi thường, vùng phủ, gói cước, c
 
 Thử ngôn ngữ riêng của ứng dụng, rồi phông mặc định hoặc Noto Sans nếu có. Thử “Đặng Thị Hồng, Ắ ằ ễ ộ ự” ở chữ thường và đậm. MoreLocale 2 có thể đổi lựa chọn vùng của ứng dụng có sẵn bản dịch. Nó không dịch toàn bộ ROM. Ghi ngôn ngữ cũ trước khi đổi. Giữ bàn phím bảo mật khi nhập mật khẩu. Không cài bàn phím không rõ nguồn gốc.
 
-Tắt đề xuất trong ứng dụng phát quảng cáo trước. Kiểm tra nguồn thông báo và quyền hiển thị bên trên. Không gỡ dịch vụ hệ thống chỉ theo tên. Tùy chọn gỡ chỉ dành cho danh sách đã duyệt kèm điều kiện khôi phục trong SKILL.md.
+**Bàn phím bên thứ 3 bị kill nền & lỗi micro:** Chạy `probe.py --ime <pkg>` để đọc bàn phím mặc định, trạng thái chạy nền và cả 2 lớp quyền micro (`RECORD_AUDIO` runtime và AppOps `RECORD_AUDIO`). Dùng `--fix-ime <pkg>` để miễn trừ Doze/AppOps/Standby Bucket mà không bị chặn bởi `POST_NOTIFICATIONS`; chỉ thêm `--grant-ime-mic` khi chủ máy đồng ý rõ ràng cho bàn phím dùng micro. Bắt buộc kết hợp bật *Tự khởi chạy (Autostart)*, pin *Không hạn chế* và tắt *Tạm dừng hoạt động nếu không dùng* trong UI OEM. Không tự động đổi `default_input_method` hay tắt bàn phím bảo mật qua ADB; chỉ giải thích để chủ máy tự xem mục *Secure Keyboard / Security Input* trong Cài đặt nếu nó làm mất tiêu điểm sau khi nhập mật khẩu.
+
+**Bản đồ trong Album:** Tính năng bản đồ dấu chân được biên dịch bên trong app Album gốc của hãng nên không thể gỡ riêng bằng ADB, và không nên gỡ app Album gốc (dễ hỏng xem ảnh từ Camera). Cách an toàn là tắt quyền *Vị trí* của ứng dụng Camera (ảnh chụp mới không gắn tọa độ GPS) hoặc dùng Google Photos.
+
+Tắt đề xuất trong ứng dụng phát quảng cáo trước. Kiểm tra nguồn thông báo và quyền hiển thị bên trên. Không gỡ dịch vụ hệ thống chỉ theo tên (đặc biệt trên Xiaomi không gỡ `com.miui.analytics`, `com.miui.msa.global` hay `com.miui.systemAdSolution` để tránh vòng lặp wakelock giữ CPU không ngủ đông). Tùy chọn gỡ chỉ dành cho danh sách đã duyệt kèm điều kiện khôi phục trong SKILL.md.
 
 ## Phiếu kiểm tra thực tế
 

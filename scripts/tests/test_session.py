@@ -66,6 +66,10 @@ class SessionTests(unittest.TestCase):
             gen.build_plan(self.phone, debloat_packages=["com.vivo.browser"])
         with self.assertRaises(ValueError):
             gen.build_plan(make_generic_aosp_probe_fixture(), debloat_packages=["com.vivo.gamecube"])
+        hyper = make_hyperos_probe_fixture()
+        for risky in ("com.miui.analytics", "com.miui.msa.global"):
+            with self.subTest(hyperos_risky=risky), self.assertRaises(ValueError):
+                gen.build_plan(hyper, debloat_packages=[risky])
 
     def test_no_reuse_or_unknown_recovery(self):
         with tempfile.TemporaryDirectory() as tmp:

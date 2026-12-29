@@ -173,8 +173,6 @@ export const OEM_SPECS: Record<SimulatorOemId, OemTechnicalSpec> = {
     ],
     safeOemTweaks: [],
     safeDebloatCandidates: [
-      'com.miui.analytics',
-      'com.miui.msa.global',
       'com.miui.daemon',
       'com.miui.yellowpage',
       'com.miui.hybrid',
